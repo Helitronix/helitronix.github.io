@@ -5,7 +5,7 @@
 // file whenever the page opens online; a new version stores a fresh copy of every file and drops the old one, and the
 // page says to reopen it. Only works on https or localhost: the Mac and Windows apps open the page as a file and
 // don't use this.
-const VERSION = 'e9220e0';
+const VERSION = '39e9ed4';
 const CACHE = 'bench-' + VERSION;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',

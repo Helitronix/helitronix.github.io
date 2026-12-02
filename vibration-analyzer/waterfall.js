@@ -80,6 +80,14 @@
       this.glc.style.cssText = 'position: absolute; left: 0; top: 0; width: 100%; pointer-events: none;';
       wrap.insertBefore(this.glc, canvas);
       this.gl = root.WaterfallGL ? root.WaterfallGL.create(this.glc) : null;
+      // Over the top right corner while the view is held in the past (live data, not a recording), so it can't be
+      // mistaken for the live view when the slider is off screen.
+      this.badge = document.createElement('div');
+      this.badge.textContent = 'Paused: not live';
+      this.badge.style.cssText = 'position: absolute; right: 8px; top: 8px; padding: 2px 8px; border-radius: 10px; ' +
+        'font: 600 12px system-ui, sans-serif; color: #fff; background: var(--warn); pointer-events: none;';
+      this.badge.hidden = true;
+      wrap.appendChild(this.badge);
       canvas.addEventListener('pointerdown', e => {
         if (this.view === 'top') this.setView('3d');
         this.drag = [e.clientX, e.clientY, this.yaw, this.pitch];
@@ -187,6 +195,7 @@
 
     draw() {
       this.dirty = false;
+      this.badge.hidden = this.end === null || !!this.replay;
       const { g, w, h } = this.setup();
       const { vis, now } = this.visible();
       if (!vis.length) {
