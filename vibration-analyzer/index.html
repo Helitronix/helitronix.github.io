@@ -1,0 +1,1834 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vibration Analyzer Bench</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1a1e24">
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1b1f24; --muted: #5d6673; --line: #dde1e6; --accent: #0b63ce;
+  --main: #2563eb; --tail: #d97706; --motor: #7c3aed; --ok: #15803d; --warn: #b45309; --alarm: #b91c1c;
+  --grid: #e8ebef; --plot: #1b1f24;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111418; --panel: #1a1e24; --ink: #e6e9ee; --muted: #9aa4b2; --line: #2c333c; --accent: #5aa2ff;
+    --main: #60a5fa; --tail: #fbbf24; --motor: #a78bfa; --ok: #4ade80; --warn: #fbbf24; --alarm: #f87171;
+    --grid: #242a32; --plot: #e6e9ee;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111418; --panel: #1a1e24; --ink: #e6e9ee; --muted: #9aa4b2; --line: #2c333c; --accent: #5aa2ff;
+  --main: #60a5fa; --tail: #fbbf24; --motor: #a78bfa; --ok: #4ade80; --warn: #fbbf24; --alarm: #f87171;
+  --grid: #242a32; --plot: #e6e9ee;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 16px;
+  border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 16px; margin: 0 8px 0 0; }
+#conn { color: var(--muted); flex: 1; min-width: 200px; }
+button, select, input { font: inherit; color: inherit; }
+button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 12px;
+  cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { color: var(--alarm); }
+button:disabled { opacity: 0.5; cursor: default; }
+nav { display: flex; gap: 4px; padding: 8px 16px 0; overflow-x: auto; }
+nav button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; }
+nav button.on { border-bottom-color: var(--accent); color: var(--accent); font-weight: 600; }
+main { padding: 16px; max-width: 1200px; margin: 0 auto; }
+section { display: none; }
+section.on { display: block; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.tile .k { color: var(--muted); font-size: 12px; }
+.tile .v { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .s { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tile.ch { border-left: 4px solid var(--c); }
+.pill { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line);
+  color: var(--muted); margin-left: 4px; vertical-align: middle; }
+.pill.ok { color: var(--ok); border-color: currentColor; }
+.pill.warn { color: var(--warn); border-color: currentColor; }
+.pill.alarm { color: #fff; background: var(--alarm); border-color: var(--alarm); }
+.bar { height: 6px; background: var(--grid); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.bar > div { height: 100%; background: var(--ok); width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+.card h2 { font-size: 14px; margin: 0 0 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.card h2 .sp { flex: 1; }
+canvas { width: 100%; display: block; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; font-size: 12px; }
+td.n, th.n { text-align: right; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.scroll { overflow-x: auto; }
+.cols { display: grid; grid-template-columns: 260px 1fr; gap: 16px; }
+.cols.two { grid-template-columns: 1fr 1fr; }
+@media (max-width: 760px) { .cols, .cols.two { grid-template-columns: 1fr; } }
+.plist button { display: block; width: 100%; text-align: left; margin-bottom: 6px; }
+.plist button.sel { border-color: var(--accent); }
+form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 16px; }
+label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+label input, label select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg);
+  font-size: 14px; color: var(--ink); }
+fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; grid-column: 1 / -1;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 16px; }
+legend { color: var(--muted); font-size: 12px; padding: 0 4px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.note { color: var(--muted); font-size: 12px; }
+.err { color: var(--alarm); }
+#events li { margin: 2px 0; }
+#events { padding-left: 18px; margin: 0; max-height: 220px; overflow-y: auto; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); margin-right: 6px; }
+.dot.lost { background: var(--alarm); }
+.stale { position: relative; }
+.stale::after { content: "No signal: holding the last values"; position: absolute; inset: 0; display: none;
+  align-items: center; justify-content: center; background: color-mix(in srgb, var(--panel) 65%, transparent);
+  color: var(--alarm); font-weight: 600; border-radius: 8px; }
+body.lost .stale::after { display: flex; }
+.inl { flex-direction: row; align-items: center; gap: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { border: none; border-radius: 0; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: none; }
+.seg button.on { color: var(--accent); font-weight: 600; }
+#wfc { touch-action: none; cursor: grab; }
+#wfc.drag { cursor: grabbing; }
+#toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+  padding: 8px 14px; border-radius: 6px; opacity: 0; transition: opacity 0.2s; pointer-events: none; max-width: 90vw; }
+#toast.on { opacity: 0.95; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vibration Analyzer</h1>
+  <span id="conn">Not connected. Plug the analyzer in over USB, then Connect (Chrome or Edge).</span>
+  <button id="bConnect" class="primary">Connect</button>
+  <button id="bRadio" title="The telemetry radio's USB end, at 57,600 baud: live view only">Connect radio</button>
+  <button id="bDemo">Demo</button>
+  <button id="bRadioDemo" title="A pretend analyzer streaming what the radio carries">Radio demo</button>
+  <button id="bClose" disabled>Disconnect</button>
+  <label class="inl" title="Open the analyzer or radio used before by itself: when the page starts and whenever it's plugged in again. Disconnect pauses it."><input type="checkbox" id="autoConn" checked> Reconnect by itself</label>
+</header>
+<nav id="tabs">
+  <button data-tab="live" class="on">Live</button>
+  <button data-tab="profiles">Profiles</button>
+  <button data-tab="flights">Flights</button>
+  <button data-tab="waterfall">Waterfall</button>
+  <button data-tab="rotor">Rotor</button>
+  <button data-tab="device">Device</button>
+</nav>
+<main>
+<section id="live" class="on">
+  <div class="tiles">
+    <div class="tile"><div class="k">Headspeed</div><div class="v" id="rpm">–</div><div class="s" id="rpmState">no rotor</div></div>
+    <div class="tile"><div class="k">Health</div><div class="v" id="health">–</div><div class="bar"><div id="healthBar"></div></div><div class="s" id="healthS"></div></div>
+    <div class="tile" title="Every band's level combined (root-sum-square): one number to tune down, with no baseline needed"><div class="k">All bands</div><div class="v" id="total">–</div><div class="s" id="totalS"></div></div>
+    <div class="tile ch" style="--c: var(--main)"><div class="k">Main rotor</div><div class="v" id="ch0">–</div><div class="s" id="chs0"></div><div class="s" id="split0" title="The main 1/rev split: along the shaft (blade track) and in the rotor plane (mass balance). The Rotor tab tracks the blades from it"></div></div>
+    <div class="tile ch" style="--c: var(--tail)"><div class="k">Tail rotor</div><div class="v" id="ch1">–</div><div class="s" id="chs1"></div></div>
+    <div class="tile ch" style="--c: var(--motor)"><div class="k">Motor</div><div class="v" id="ch2">–</div><div class="s" id="chs2"></div></div>
+  </div>
+  <div class="card stale">
+    <h2>Spectrum, 0–700 Hz <span class="note" id="specNote"></span><span class="sp"></span>
+      <label class="inl"><input type="checkbox" id="marks" checked> Band markers</label>
+      <label class="inl" title="Each band's baseline as a dashed line at its level"><input type="checkbox" id="baseLine"> Baseline</label>
+      <label class="inl" title="Bands green, amber or red by their level against baseline (warning and alarm ratios)"><input type="checkbox" id="levelCol"> Level colours</label>
+      <label class="inl"><input type="checkbox" id="logScale" checked> dB scale</label>
+      <label class="inl" title="Frequency across as multiples of the main rotor's speed: the rotor's lines stay put as headspeed drifts; anything else moves"><input type="checkbox" id="orderAxis"> × headspeed</label>
+      <label class="inl" title="Each band's lowest and highest level since Reset, as a bar: make a change and see whether it moved"><input type="checkbox" id="holdOn"> Min/max hold</label>
+      <button id="bHoldReset" title="Start the min/max hold and the All bands best/worst again">Reset</button>
+      <label class="inl" title="Ask the analyzer for the radio's stream over USB, to check it before the radio is fitted"><input type="checkbox" id="radioPreview" disabled> As over the radio</label>
+      <button id="bFreeze">Freeze</button></h2>
+    <canvas id="spec" height="300"></canvas>
+    <div class="note">Shaded and labelled: where each band is measured, placed from the tracked headspeed and the profile's
+      ratios, or from the profile's headspeed while no rotor is tracked. Over the radio the spectrum comes in 1.95 Hz
+      points, each the larger of two bins, twice a second.</div>
+  </div>
+  <div class="card stale">
+    <h2>Last 2 minutes <span class="sp"></span><span class="note">worst band per channel against baseline; headspeed in grey</span></h2>
+    <canvas id="hist" height="200"></canvas>
+  </div>
+  <div class="cols two">
+    <div class="card scroll"><h2>Bands</h2>
+      <table><thead><tr><th>Band</th><th class="n">Hz</th><th class="n">rpm</th><th class="n">Level, mg</th><th class="n">Min, mg</th><th class="n">Max, mg</th><th class="n">× baseline</th></tr></thead>
+      <tbody id="bandRows"></tbody></table></div>
+    <div class="card"><h2>Events</h2><ul id="events"><li class="note">Spikes and sustained alerts appear here.</li></ul></div>
+  </div>
+</section>
+
+<section id="profiles">
+  <div class="cols">
+    <div>
+      <div class="card"><h2>On the device</h2><div class="plist" id="plist"></div>
+        <div class="row"><button id="bNew">New profile</button><button id="bReload">Reload</button></div></div>
+    </div>
+    <div class="card">
+      <h2 id="edTitle">Profile</h2>
+      <form id="ed" onsubmit="return false">
+        <label>Name<input name="name" maxlength="23" required></label>
+        <label>ID (1–255)<input name="id" type="number" min="1" max="255"></label>
+        <label>Power<select name="power"><option value="0">Electric</option><option value="1">Turbine</option></select></label>
+        <label>Governed headspeed, rpm<input name="headspeed_rpm" type="number" min="300" max="5000" step="10"></label>
+        <label>Main blades<select name="main_blades"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <label>Tail blades<select name="tail_blades"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <label>Tail ratio (tail turns per main turn)<input name="tail_ratio" type="number" step="0.001" min="1" max="12"></label>
+        <fieldset><legend>Motor (for a turbine: its output shaft)</legend>
+          <label>Motor turns per main turn<input name="motor_ratio" type="number" step="0.001" min="0.5" max="100"></label>
+          <label>Main gear teeth (to work it out)<input id="mainTeeth" type="number" min="1"></label>
+          <label>Pinion teeth (0: no mesh band)<input name="pinion_teeth" type="number" min="0" max="100"></label>
+        </fieldset>
+        <fieldset><legend>Alerts</legend>
+          <label>Warning at × baseline<input name="warn_ratio" type="number" step="0.05"></label>
+          <label>Alarm at × baseline<input name="alarm_ratio" type="number" step="0.05"></label>
+          <label>Health 0 at × baseline<input name="zero_ratio" type="number" step="0.1"></label>
+          <label>Sustained after, s<input name="sustain_s" type="number" step="0.5"></label>
+        </fieldset>
+      </form>
+      <div class="row">
+        <button id="bSave" class="primary">Save to device</button>
+        <button id="bActivate">Make active</button>
+        <button id="bClearBase">Clear baseline</button>
+        <button id="bDelete" class="danger">Delete</button>
+      </div>
+      <p class="note" id="baseNote"></p>
+      <h2 style="margin-top: 16px;">Bands at the governed headspeed</h2>
+      <div class="scroll"><table><thead><tr><th>Band</th><th class="n">Hz</th><th>Status</th><th class="n">Overall baseline, mg</th></tr></thead>
+        <tbody id="checkRows"></tbody></table></div>
+      <p class="err" id="checkErr"></p>
+      <h2 style="margin-top: 16px;">Baseline by headspeed</h2>
+      <p class="note">Each moment of flight is compared with the levels of its own headspeed range (or the nearest range that has some). Ranges fill as flights are added from the Flights tab.</p>
+      <div class="scroll"><table><thead id="curveHead"></thead><tbody id="curveRows"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="flights">
+  <div class="card scroll">
+    <h2>Flights <span class="sp"></span><button id="bFlights">Reload</button></h2>
+    <table><thead><tr><th>#</th><th>Profile</th><th class="n">Length</th><th class="n">On speed</th><th class="n">Avg rpm</th>
+      <th class="n">Lowest health</th><th class="n">Spikes</th><th class="n">Alerts</th><th></th></tr></thead>
+      <tbody id="flightRows"></tbody></table>
+    <p class="note"><b>New baseline</b> builds its profile's baseline from this flight alone (after a repair, say). <b>Add to baseline</b> blends this flight into the baseline it has, weighted by time in each headspeed range. Either uses only the time after 30 s on speed, as alerts do. Add each good flight once.</p>
+    <div class="row"><button id="bClearFlights" class="danger">Clear flight log</button></div>
+    <p class="note">Forgets every stored flight and its 4 Hz records. Profiles and their baselines stay. Download any CSV you want to keep first. Refused while the rotor is turning.</p>
+  </div>
+  <div class="card">
+    <h2>Trends <span class="note" id="trendNote"></span><span class="sp"></span>
+      <label class="inl">Helicopter <select id="trendProf"></select></label>
+      <label class="inl">Show <select id="trendWhat">
+        <option value="avg">Average level</option><option value="peak">Peak level</option>
+        <option value="ratio">Average × baseline</option><option value="warn">Time over warning</option></select></label>
+      <button id="bTrendForget" title="Forget the flight history this page keeps (not the board's flight log)">Forget history</button></h2>
+    <canvas id="trend" height="280"></canvas>
+    <div class="note">Each band's level flight by flight, oldest on the left, so slow wear shows before it alarms. This page
+      keeps every flight summary it has read, so the history outlives clearing the board's flight log. Dashed: the
+      profile's baseline.</div>
+  </div>
+  <div class="card" id="spoolCard" hidden>
+    <h2 id="spoolTitle">Band level against headspeed</h2>
+    <canvas id="spool" height="280"></canvas>
+    <div class="note">Each dot is a quarter-second frame. A bump at one headspeed during spool-up or spool-down is a resonance.</div>
+  </div>
+</section>
+
+<section id="waterfall">
+  <div class="card">
+    <h2>Waterfall, 0–700 Hz <span class="note" id="wfNote"></span><span class="sp"></span>
+      <span class="seg" role="group" aria-label="View">
+        <button id="wv3d" class="on">3D</button><button id="wvTop">Top</button><button id="wvFront">Front</button>
+      </span>
+      <label class="inl">Show <select id="wfSpan">
+        <option value="30">30 s</option><option value="60" selected>1 min</option><option value="120">2 min</option>
+        <option value="300">5 min</option><option value="900">15 min</option></select></label>
+      <label class="inl" title="Hide everything outside the band windows: harmonics and other lines the analyzer doesn't measure"><input type="checkbox" id="wfBands"> Bands only</label>
+      <label class="inl" title="Frequency across as multiples of each moment's own headspeed: the rotor's lines run straight as headspeed sags; anything not tied to the rotor slants"><input type="checkbox" id="wfOrders"> × headspeed</label>
+      <label class="inl" title="Each band's baseline as a dashed line at its height through time"><input type="checkbox" id="wfBase"> Baseline</label>
+      <label class="inl" title="Band traces and labels green, amber or red by their level against baseline"><input type="checkbox" id="wfLevel"> Level colours</label>
+    </h2>
+    <canvas id="wfc" height="520"></canvas>
+    <div class="row" style="align-items: center;">
+      <button id="wfPlay" hidden>Play</button>
+      <input type="range" id="wfPos" min="0" max="0" step="0.25" value="0" style="flex: 1; min-width: 160px;" aria-label="Position">
+      <span class="note" id="wfPosTxt">live</span>
+    </div>
+    <div class="row" style="align-items: center;">
+      <button id="wfSave">Save recording</button>
+      <button id="wfOpen">Open recording</button>
+      <button id="wfLive" hidden>Back to live</button>
+      <input type="file" id="wfFile" accept=".json,application/json" hidden>
+      <span class="sp" style="flex: 1"></span>
+      <label class="inl" title="The level drawn as flat floor. 5 mg hides the in-flight noise; on the bench, with the rotor still, everything is 1-3 mg, so pick 0.5 mg to see it">Floor <select id="wfFloor">
+        <option value="0.0056" selected>5 mg (flight)</option><option value="0.0015">1.5 mg</option>
+        <option value="0.0005">0.5 mg (bench)</option></select></label>
+      <span class="note" style="display: inline-flex; align-items: center; gap: 6px;"><span id="wfFloorTxt">5 mg</span> or less <i id="wfRamp" style="display: inline-block; width: 120px; height: 8px; border-radius: 4px;"></i> 10 g</span>
+    </div>
+    <div class="row" style="align-items: center;">
+      <label class="inl" title="Each flight (from a rotor being tracked until 15 s after) saved as a recording by itself"><input type="checkbox" id="recOn"> Record flights to a folder</label>
+      <button id="recChoose">Choose folder…</button>
+      <button id="recAllow" class="primary" hidden>Allow recording</button>
+      <span class="note" id="recState"></span>
+      <span class="sp" style="flex: 1"></span>
+      <label class="inl">Recordings <select id="recList" style="max-width: 260px;"><option value="">–</option></select></label>
+    </div>
+    <div class="note" style="margin-top: 8px;">Frequency across, time running back (newest in front), level as height and colour.
+      Each band is a ridge in its subsystem's colour, with its centre traced on the floor, so a headspeed change moves
+      them all together while a fault grows one on its own. Drag to turn it; Top is a flat spectrogram. It records
+      whatever this page receives, over USB or the radio (the last 30 minutes), as 1.95 Hz points like the radio
+      carries. Save keeps it as a file to open again later; Record flights to a folder does that for every flight
+      by itself. The board's flight log holds band levels, not spectra,
+      so stored flights can't be shown here.</div>
+  </div>
+</section>
+
+<section id="rotor">
+  <div class="tiles">
+    <div class="tile ch" style="--c: var(--main)"><div class="k">Main 1/rev</div><div class="v" id="r1rev">–</div><div class="s" id="r1revS"></div></div>
+    <div class="tile" title="Up and down along the shaft, once per rev: a blade flying higher or lower than the others"><div class="k">Track (vertical)</div><div class="v" id="rTrack">–</div><div class="s">along the shaft: blade track</div></div>
+    <div class="tile" title="Side to side in the rotor plane, once per rev: one side of the head heavier than the other"><div class="k">Balance (in-plane)</div><div class="v" id="rBal">–</div><div class="s">in the rotor plane: mass balance</div></div>
+  </div>
+  <div class="card">
+    <h2>Track the main blades <span class="note" id="trkNote"></span><span class="sp"></span>
+      <button id="bTrkRestart">Start again</button></h2>
+    <form id="trkSetup" onsubmit="return false">
+      <label>Main blades <input type="number" id="trkN" min="2" max="6" step="1" value="2"></label>
+      <label title="How far each blade's link is moved for its trial run. Bigger reads more clearly; about a fifth of a blade's travel either way is plenty">Trial change
+        <select id="trkT"><option value="0.5">1/2 turn</option><option value="1" selected>1 turn</option><option value="2">2 turns</option><option value="3">3 turns</option></select></label>
+      <label title="Each reading is the median of this much time hovering on speed">Each reading
+        <select id="trkSecs"><option value="10">10 s</option><option value="20" selected>20 s</option><option value="30">30 s</option></select></label>
+    </form>
+    <div id="trkStep" style="margin-top:12px"></div>
+    <div class="scroll" style="margin-top:12px"><table>
+      <thead><tr><th>Reading</th><th>Links, turns from the start</th><th class="n">rpm</th><th class="n">Track, mg</th><th class="n">Balance, mg</th></tr></thead>
+      <tbody id="trkRuns"></tbody></table></div>
+    <div id="trkResult" style="margin-top:12px"></div>
+  </div>
+  <div class="card">
+    <h2>Balance the head on the jig <span class="note" id="balLive"></span><span class="sp"></span>
+      <button id="bBalRestart">Start again</button></h2>
+    <form id="balSetup" onsubmit="return false">
+      <label>Main blades <input type="number" id="balN" min="2" max="6" step="1" value="2"></label>
+      <label title="Where a weight goes on a blade: its distance from the shaft">Blade weight radius, mm <input type="number" id="balR" min="10" max="2000" step="5" value="100"></label>
+      <label id="balHubL" title="Two blades can only be weighted along their line, so two places on the hub, 90° and 270° from blade A, take the rest">Hub weight radius, mm <input type="number" id="balHubR" min="5" max="500" step="1" value="30"></label>
+      <label title="Enough to change the reading clearly: about as much as the imbalance you expect">Trial weight, g <input type="number" id="balTrial" min="0.05" max="50" step="0.05" value="1"></label>
+      <label>Each reading <select id="balSecs"><option value="10">10 s</option><option value="20" selected>20 s</option><option value="30">30 s</option></select></label>
+    </form>
+    <div id="balStep" style="margin-top:12px"></div>
+    <div class="scroll" style="margin-top:12px"><table>
+      <thead><tr><th>Reading</th><th class="n">rpm</th><th class="n">1/rev, mg</th><th class="n">Phase</th></tr></thead>
+      <tbody id="balRuns"></tbody></table></div>
+    <div id="balResult" style="margin-top:12px"></div>
+  </div>
+  <div class="card note">
+    <h2>How it works</h2>
+    A blade flying high or low shakes the head up and down once per rev; an imbalance shakes it side to side. The
+    analyzer tells the two apart using gravity and thrust as "up", so the track reading isn't fooled by balance. With no
+    phase sensor it can't tell which blade is off from one reading, so it takes one as it is and then one with each
+    blade's link moved in turn by the trial change. From how much each trial raised or lowered the reading it works
+    out how far to move every link. The changes add up to zero, so collective and headspeed stay as they were.
+    Readings are scaled to the profile's headspeed (the shake grows with rpm²), so a sagging battery doesn't skew
+    them. Hover the same way each time; ground effect, wind and a different headspeed all change the result a little.
+    <p>On the jig, a Hall sensor marks each rev, so the analyzer measures when in the rev the 1/rev peaks as well as how
+    big it is. A trial weight on blade A calibrates the stand; from then on one reading says how much weight to add and
+    where, split between the places either side. Keep the jig at the same speed for every reading.</p>
+  </div>
+</section>
+
+<section id="device">
+  <div class="card">
+    <h2>Device</h2>
+    <table id="devInfo"><tbody></tbody></table>
+    <div class="row"><button id="bDfu" class="danger">Restart into the USB bootloader</button></div>
+    <p class="note">For flashing new firmware with dfu-util. The analyzer disconnects; unplug it to restart normally.</p>
+  </div>
+</section>
+</main>
+<div id="toast"></div>
+
+<script src="protocol.js"></script>
+<script src="cp210x.js"></script>
+<script src="demo.js"></script>
+<script src="waterfall-gl.js"></script>
+<script src="waterfall.js"></script>
+<script src="recorder.js"></script>
+<script src="track.js"></script>
+<script src="balancer.js"></script>
+<script>
+'use strict';
+const P = Proto, T = P.T;
+const $ = id => document.getElementById(id);
+const CH_VARS = ['--main', '--tail', '--motor'];
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('on'), 3000);
+}
+
+// ---- Connection: a serial port or the demo, with commands answered in order, each ending in an ACK. ----
+
+// The radio over WebUSB (cp210x.js) where Web Serial can't reach it: Chrome on Android, whose Web Serial (if any)
+// lists no USB-serial adapters. On a computer the radio stays on Web Serial and the system's own CP210x driver.
+const onAndroid = /Android/i.test(navigator.userAgent);
+const radioOverWebUsb = () => Cp210x.supported() && (onAndroid || !('serial' in navigator));
+if (radioOverWebUsb() && !('serial' in navigator)) {
+  // A phone: only the radio. Connect (the analyzer's USB) needs a computer.
+  $('bConnect').hidden = true;
+  $('bRadio').classList.add('primary');
+  $('conn').textContent = 'Not connected. Plug the telemetry radio into the phone (USB-C OTG), then Connect radio.';
+}
+
+class Link {
+  constructor() {
+    this.deframer = new P.Deframer(); this.pending = []; this.onFrame = null; this.onEvent = null;
+    this.rxBytes = []; this.lastRx = performance.now();
+  }
+
+  // Bytes a second over the last 2 s.
+  rate() {
+    const now = performance.now();
+    while (this.rxBytes.length && this.rxBytes[0][0] < now - 2000) this.rxBytes.shift();
+    return this.rxBytes.reduce((s, x) => s + x[1], 0) / 2;
+  }
+
+  // radio: the telemetry radio's USB end. It only listens: the board sends unasked and reads nothing from the radio.
+  // On a phone (radioOverWebUsb) the radio is opened over WebUSB by cp210x.js, which looks like a serial port here.
+  // port: one the page was given before (reconnecting); without it, Chrome asks which.
+  async openSerial(radio, port) {
+    if (radio && radioOverWebUsb()) port = port || await Cp210x.request();
+    else if (!('serial' in navigator))
+      throw new Error(radio ? 'This browser can reach neither a serial port nor USB. Use Chrome or Edge, or Chrome on Android.' :
+        'Connect needs Web Serial: Chrome or Edge on a computer. On a phone, use Connect radio.');
+    this.port = port || await navigator.serial.requestPort();
+    this.radio = !!radio;
+    await this.port.open({ baudRate: radio ? 57600 : 115200 }); // USB ignores the rate; the radio needs it
+    this.writer = this.port.writable.getWriter();
+    this.reading = this.readLoop();
+  }
+
+  async readLoop() {
+    while (this.port && this.port.readable) {
+      this.reader = this.port.readable.getReader();
+      try {
+        for (;;) {
+          const { value, done } = await this.reader.read();
+          if (done) break;
+          this.receive(value);
+        }
+      } catch (e) { break; } finally { this.reader.releaseLock(); }
+    }
+    this.closed();
+  }
+
+  openDemo(radio) {
+    this.radio = !!radio;
+    this.demo = new DemoDevice(bytes => this.receive(bytes), radio);
+  }
+
+  async close() {
+    if (this.demo) { this.demo.close(); this.demo = null; this.closed(); return; }
+    // Clear this.port first so the read loop stops instead of taking a new reader, and wait for it to let go:
+    // port.close() fails on a locked stream.
+    const port = this.port;
+    this.port = null;
+    try { if (this.reader) await this.reader.cancel(); } catch (e) {}
+    try { await this.reading; } catch (e) {}
+    try { if (this.writer) { this.writer.releaseLock(); } } catch (e) {}
+    try { if (port) await port.close(); } catch (e) {}
+  }
+
+  closed() {
+    for (const p of this.pending) p.reject(new Error('disconnected'));
+    this.pending = [];
+    if (this.onClose) this.onClose();
+  }
+
+  async write(bytes) {
+    if (this.demo) this.demo.write(bytes);
+    else await this.writer.write(bytes);
+  }
+
+  receive(bytes) {
+    this.rxBytes.push([performance.now(), bytes.length]);
+    this.deframer.push(bytes, pkt => {
+      this.lastRx = performance.now();
+      if (pkt.type === T.BALANCE) { if (this.onBalance) this.onBalance(P.decodeBalance(pkt.payload)); return; }
+      if (pkt.type === T.SPECTRUM8) { if (this.onSpec8) this.onSpec8(P.decodeSpectrum8(pkt.payload)); return; }
+      if (pkt.type === T.STATUS && !this.pending.length) { if (this.onStatus) this.onStatus(P.decodeStatus(pkt.payload)); return; }
+      if (pkt.type === T.FRAME) { if (this.onFrame) this.onFrame(P.decodeFrame(pkt.payload)); return; }
+      if (pkt.type === T.EVENT) { if (this.onEvent) this.onEvent(P.decodeEvent(pkt.payload)); return; }
+      const cur = this.pending[0];
+      if (!cur) return;
+      if (pkt.type === T.ACK && pkt.payload[0] === cur.cmd) {
+        clearTimeout(cur.timer);
+        this.pending.shift();
+        cur.resolve({ result: pkt.payload[1], packets: cur.packets });
+        this.next();
+      } else if (pkt.type !== T.ACK) {
+        cur.packets.push(pkt);
+      }
+    });
+  }
+
+  // Sends a command; resolves with {result, packets} when its ACK arrives.
+  command(cmd, payload = new Uint8Array(0)) {
+    if (this.radio) return Promise.reject(new Error('Not over the radio: it only carries the live view. Connect by USB for this.'));
+    return new Promise((resolve, reject) => {
+      this.pending.push({ cmd, payload, resolve, reject, packets: [] });
+      if (this.pending.length === 1) this.next();
+    });
+  }
+
+  next() {
+    const cur = this.pending[0];
+    if (!cur || cur.sent) return;
+    cur.sent = true;
+    cur.timer = setTimeout(() => {
+      if (this.pending[0] === cur) { this.pending.shift(); cur.reject(new Error('no answer')); this.next(); }
+    }, 4000);
+    this.write(P.encodePacket(cur.cmd, cur.payload)).catch(e => cur.reject(e));
+  }
+}
+
+let link = null, status = null, profiles = [], frame = null, frozen = false, editing = null, lastCheck = null;
+let spec8 = null, hist = [], lastSeq = null, framesIn = 0, framesLost = 0, latest = null;
+
+// BALANCE only comes from the jig. STATUS once a second keeps the Device tab live (the marks counter for wiring).
+const STREAM_USB = P.STREAM.FRAMES | P.STREAM.SPECTRUM | P.STREAM.EVENTS | P.STREAM.BALANCE | P.STREAM.STATUS;
+
+// Bench tuning: each band's lowest and highest level, and the All bands level's, since the last Reset. Only while a
+// rotor is tracked: with none, there are no band levels.
+let hold;
+function resetHold() {
+  hold = { min: Array(6).fill(Infinity), max: Array(6).fill(0), tmin: Infinity, tmax: 0 };
+  if (frame) drawLive();
+}
+resetHold();
+// Every band's level combined, root-sum-square, in g; 0 with none measured.
+function totalLevel(f) {
+  if (!f.tracking) return 0;
+  const m = f.mag.filter(x => x > 0);
+  return m.length ? Math.sqrt(m.reduce((s, x) => s + x * x, 0)) : 0;
+}
+function updateHold(f) {
+  if (!f.tracking) return;
+  for (let b = 0; b < 6; b++)
+    if (f.mag[b] > 0) { hold.min[b] = Math.min(hold.min[b], f.mag[b]); hold.max[b] = Math.max(hold.max[b], f.mag[b]); }
+  const t = totalLevel(f);
+  if (t > 0) { hold.tmin = Math.min(hold.tmin, t); hold.tmax = Math.max(hold.tmax, t); }
+}
+
+function onFrame(f) {
+  updateHold(f);
+  if (lastSeq !== null && f.seq > lastSeq && f.seq - lastSeq < 1000) framesLost += f.seq - lastSeq - 1;
+  lastSeq = f.seq;
+  framesIn++;
+  const worst = [0, 1, 2].map(c => Math.max(0, ...[0, 1, 2, 3, 4, 5].filter(b => P.BAND_CHANNEL[b] === c).map(b => f.ratio[b])));
+  hist.push({ t: performance.now() / 1000, rpm: f.tracking ? f.rpm : 0, ch: worst });
+  while (hist.length && hist[0].t < hist[hist.length - 1].t - 120) hist.shift();
+  latest = f;
+  if (!wf.replay) wf.thr = thresholds();
+  if (f.amp && f.amp.length) wf.push(f, f.amp, 2, bandBaselines(f)); // USB: the full spectrum, pairs of bins packed as the radio does
+  if (!frozen) { frame = f; drawLive(); }
+  trackFrame(f);
+}
+
+// port: reconnecting to a port the page was given before, with no picker.
+async function connect(demo, radio, port) {
+  if (link) await link.close();
+  autoPaused = false;
+  link = new Link();
+  link.onFrame = onFrame;
+  link.onSpec8 = s => { spec8 = s; if (latest) wf.push(latest, s.amp, 1, bandBaselines(latest)); if (!frozen && frame) drawSpectrum(frame); };
+  link.onStatus = s => showStatus(s);
+  link.onBalance = onBalance;
+  link.onEvent = addEvent;
+  link.onClose = () => { setConnected(false); link = null; if (rec.recording()) rec.finish(); };
+  spec8 = null; hist = []; lastSeq = null; framesIn = framesLost = 0;
+  $('radioPreview').checked = false;
+  try {
+    if (demo) link.openDemo(radio); else { await link.openSerial(radio, port); rememberPort(link.port, radio); }
+    setConnected(true, demo, radio);
+    if (radio) return; // nothing to ask: the stream comes unasked
+    await refreshStatus();
+    await link.command(T.STREAM, Uint8Array.of(STREAM_USB));
+    await loadProfiles();
+    await loadFlights();
+    await refreshStatus(); // again, now the active profile has a name
+  } catch (e) {
+    toast(e.message);
+    if (link) await link.close();
+  }
+}
+
+function setConnected(on, demo, radio) {
+  $('bConnect').disabled = $('bDemo').disabled = $('bRadio').disabled = $('bRadioDemo').disabled = on;
+  $('bClose').disabled = !on;
+  $('radioPreview').disabled = !on || !!radio;
+  document.body.classList.remove('lost');
+  if (!on) $('conn').textContent = 'Disconnected.';
+  else $('conn').textContent = radio ? 'Radio: waiting for the analyzer…' :
+    demo ? 'Demo: a pretend analyzer with a simulated flight.' : 'Connected.';
+}
+
+// The radio's link: bytes a second, frames lost (from the frame numbers), time since the last packet.
+function radioLine() {
+  if (!link || !link.radio) return;
+  const age = (performance.now() - link.lastRx) / 1000, lost = age > 1.5;
+  document.body.classList.toggle('lost', lost && framesIn > 0);
+  const pct = framesIn + framesLost ? 100 * framesLost / (framesIn + framesLost) : 0;
+  $('conn').innerHTML = `<span class="dot${lost ? ' lost' : ''}"></span>` + (link.demo ? 'Radio demo · ' : 'Radio · ') +
+    (lost ? `no signal for ${age.toFixed(1)} s` : `${Math.round(link.rate()).toLocaleString()} bytes/s · last packet ${Math.round(age * 1000)} ms ago`) +
+    ` · ${pct.toFixed(1)}% of frames lost` + (status ? ` · profile #${status.active_id} · ${status.flights} flights` : '');
+}
+
+async function refreshStatus() {
+  const r = await link.command(T.GET_STATUS);
+  const s = r.packets.find(p => p.type === T.STATUS);
+  if (!s) return;
+  showStatus(P.decodeStatus(s.payload));
+}
+
+let lastMarks = null, markFlash = -1e9; // for showing that a mark has just come in
+
+function showStatus(st) {
+  status = st;
+  const prof = profiles.find(p => p.id === status.active_id);
+  if (!link.radio) $('conn').textContent = `${link.demo ? 'Demo' : 'Connected'} · protocol v${status.version} · ` +
+    `active: ${prof ? prof.name : status.active_id ? '#' + status.active_id : 'none'} · ` +
+    `${status.flights} flights` + (status.hw === 15 ? '' : ' · HARDWARE FAULT, see Device');
+  const rows = [['Protocol version', status.version], ['Active profile', status.active_id || 'none'],
+    ['Profiles stored', status.profiles], ['Flights stored', status.flights +
+      (status.log ? ` · next flight number ${status.log.next}` + (status.log.cleared ? ` · last cleared at number ` +
+        `${status.log.cleared}, ${status.log.hidden} older flights still on the flash` : ' · never cleared') : '')],
+    ['Up for', `${Math.floor(status.uptime_s / 60)} min ${status.uptime_s % 60} s`],
+    ['Accelerometer', !(status.hw & 1) ? 'NOT FOUND (not an ICM-42688-P?)' :
+      status.hw & 2 ? 'ICM-42688-P, 16 kHz' : 'ICM-42688-P, but the sample rate is off'],
+    ['Log flash', status.hw & 4 ? 'ok' : 'NOT WORKING: nothing is saved'],
+    ['Clock crystal', status.hw & 8 ? 'ok' : 'NOT RUNNING: USB and headspeed are unreliable']];
+  if (status.reset !== undefined) {
+    const f = status.reset;
+    rows.push(['Last start', f & 0x20 ? 'WATCHDOG: the firmware stopped for 2 s and restarted' : f & 0x02 ? 'brown-out (supply dipped)' :
+      f & 0x08 ? 'power-on' : f & 0x10 ? 'software restart' : f & 0x04 ? 'reset pin' : 'unknown (0x' + f.toString(16) + ')']);
+  }
+  if (status.rev) { // the Hall sensor on A02: wave the magnet past it and the count goes up, the pin goes low
+    const r = status.rev;
+    if (lastMarks !== null && r.marks > lastMarks) markFlash = performance.now();
+    lastMarks = r.marks;
+    const fresh = performance.now() - markFlash < 3000;
+    rows.push(['Once-per-rev input (A02)', `<b${fresh ? ' style="color:var(--ok)"' : ''}>${r.marks} marks seen</b> · ` +
+      (r.high ? 'pin high (no magnet)' : '<b>pin LOW</b> (a magnet at the sensor, or the line held low)') +
+      (fresh ? ' · new mark just now' : '')]);
+  }
+  if (status.exin && status.exin.state) { // a second Jeti EX sensor (the vSpeak) on a servo port, passed on in ours
+    const x = status.exin;
+    rows.push(['EX input (servo port)', !x.words ? 'nothing heard (no sensor plugged in, or the port can\'t receive)' :
+      `<b${x.state === 2 ? ' style="color:var(--ok)"' : ''}>${x.state === 2 ? 'sensor talking' : 'quiet now'}</b> · ` +
+      `${x.values} values heard` +
+      (x.labels !== undefined ? `, ${x.labels} label packets kept · ${x.relayed} packets sent on to the receiver · ` +
+        `header 0x${x.head.toString(16).toUpperCase().padStart(2, '0')}` : '') +
+      ` · ${x.packets} good packets, ${x.bad} damaged · ${x.words} words heard` +
+      (x.sent ? ` · ${x.sent} button bytes sent to it` : '')]);
+  }
+  if (status.exbus) {
+    const e = status.exbus;
+    if (e.baud === 9700) // plain EX: the analyzer sends unasked, and the receiver may answer with button bytes
+      rows.push(['Jeti EX (plain)', `${e.answers} messages sent · ` +
+        (!e.bytes ? 'no button bytes heard' : `${e.good} button bytes heard, ${e.bad} damaged`)]);
+    else
+      rows.push(['EX Bus', !e.bytes ? 'nothing heard on the wire' :
+        `${e.bytes} bytes heard · ${e.good} good packets, ${e.bad} bad · ${e.answers} answers sent · ` +
+        `listening at ${e.baud / 1000}k`]);
+    if (e.chan !== undefined && e.baud !== 9700)
+      rows.push(['EX Bus requests', `${e.chan} channel packets · ${e.tele} telemetry · ${e.jbox} JETIBOX · ` +
+        `${e.other} other (Device Explorer, not answered)`]);
+  }
+  $('devInfo').tBodies[0].innerHTML = rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('');
+}
+
+// ---- Live ----
+
+const activeProfile = () => profiles.find(p => status && p.id === status.active_id);
+
+function levelPill(l) {
+  return ['<span class="pill ok">ok</span>', '<span class="pill warn">warning</span>',
+    '<span class="pill alarm">alarm</span>'][l];
+}
+
+function drawLive() {
+  const f = frame;
+  if (!f) return;
+  $('rpm').textContent = f.tracking ? Math.round(f.rpm) : '–';
+  $('rpmState').innerHTML = !f.tracking ? 'no rotor found' : f.on_speed ? 'tracking <span class="pill ok">on speed</span>' :
+    'tracking <span class="pill">spooling</span>';
+  const h = f.health === P.NO_HEALTH ? null : f.health;
+  $('health').textContent = h === null ? '–' : h;
+  $('healthBar').style.width = (h || 0) + '%';
+  $('healthBar').style.background = h === null ? 'transparent' : css(h >= 75 ? '--ok' : h >= 50 ? '--warn' : '--alarm');
+  $('healthS').textContent = h !== null ? '' : !f.tracking ? 'needs a rotor turning' : !f.on_speed ? 'once on speed' :
+    'needs a baseline, 30 s on speed';
+  const tot = totalLevel(f);
+  $('total').textContent = tot > 0 ? (tot * 1000).toFixed(0) + ' mg' : '–';
+  $('totalS').textContent = hold.tmax > 0 ? `best ${(hold.tmin * 1000).toFixed(0)} · worst ${(hold.tmax * 1000).toFixed(0)} mg since reset` : '';
+  for (let c = 0; c < 3; c++) {
+    const bands = [0, 1, 2, 3, 4, 5].filter(b => P.BAND_CHANNEL[b] === c && f.mag[b] >= 0);
+    const g = bands.length ? Math.sqrt(bands.reduce((s, b) => s + f.mag[b] ** 2, 0)) : null;
+    const worst = Math.max(0, ...bands.map(b => f.ratio[b]));
+    $('ch' + c).textContent = g === null ? '–' : (g * 1000).toFixed(0) + ' mg';
+    $('chs' + c).innerHTML = (worst > 0 ? `${worst.toFixed(2)}× baseline` : f.on_speed ? 'no baseline' : 'not compared') +
+      ' ' + levelPill(f.alert[c]);
+  }
+  $('split0').textContent = f.main_along >= 0 ?
+    `1/rev: track ${(f.main_along * 1000).toFixed(0)} · balance ${(f.main_across * 1000).toFixed(0)} mg` : '';
+  $('bandRows').innerHTML = P.BANDS.map((n, b) => `<tr><td><span class="swatch" style="background:var(${CH_VARS[P.BAND_CHANNEL[b]]})"></span>${n}</td>
+    <td class="n">${f.band_hz[b] > 0 ? f.band_hz[b].toFixed(1) : '–'}</td>
+    <td class="n">${f.band_hz[b] > 0 ? Math.round(f.band_hz[b] * 60).toLocaleString() : '–'}</td>
+    <td class="n">${f.mag[b] >= 0 ? (f.mag[b] * 1000).toFixed(1) : '–'}</td>
+    <td class="n">${hold.max[b] > 0 ? (hold.min[b] * 1000).toFixed(1) : '–'}</td>
+    <td class="n">${hold.max[b] > 0 ? (hold.max[b] * 1000).toFixed(1) : '–'}</td>
+    <td class="n">${f.ratio[b] > 0 ? f.ratio[b].toFixed(2) : '–'}</td></tr>`).join('');
+  drawSpectrum(f);
+  drawHistory();
+}
+
+function setupCanvas(cv) {
+  const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.height / (cv._r || 1);
+  if (cv._w !== w || cv._r !== r) {
+    cv._w = w; cv._r = r; cv._h = cv._h || h;
+    cv.width = w * r; cv.height = cv._h * r;
+  }
+  const g = cv.getContext('2d');
+  g.setTransform(r, 0, 0, r, 0, 0);
+  g.clearRect(0, 0, w, cv._h);
+  return { g, w, h: cv._h };
+}
+
+const BAND_LABEL = ['Main 1/rev', 'Main blades', 'Tail 1/rev', 'Tail blades', 'Motor 1/rev', 'Pinion mesh'];
+const BAND_SHORT = ['Main', 'Main BP', 'Tail', 'Tail BP', 'Motor', 'Mesh'];
+
+// Where each band sits: the frame's centres (the tracked headspeed, or the profile's while not tracking), or for
+// firmware from before 2026-11-24, which sent 0 while not tracking, the active profile's headspeed if it's known.
+function bandCentres(f) {
+  if (f.band_hz.some(x => x > 0)) return f.band_hz;
+  const p = activeProfile();
+  return p ? [0, 1, 2, 3, 4, 5].map(b => P.bandMultiple(p, b) * p.headspeed_rpm / 60) : f.band_hz;
+}
+
+// Each band's baseline in g, 0 where unknown: over USB from the active profile at the current headspeed (the
+// profile's while no rotor is tracked); over the radio, which carries no profiles, from the frame's own level and
+// its ratio to baseline, while the analyzer is comparing.
+function bandBaselines(f) {
+  const p = activeProfile(), rpm = f.tracking ? f.rpm : p ? p.headspeed_rpm : 0;
+  return [0, 1, 2, 3, 4, 5].map(b => p ? P.profileBaselineAt(p, b, rpm) || 0 :
+    f.ratio[b] > 0 && f.mag[b] > 0 ? f.mag[b] / f.ratio[b] : 0);
+}
+
+// The warning and alarm ratios: the active profile's, else the defaults.
+function thresholds() {
+  const p = activeProfile();
+  return p ? [p.warn_ratio, p.alarm_ratio] : [1.5, 2];
+}
+
+// A band's level colour from the analyzer's own ratio to baseline (as the DC-24 shows it), or null while the
+// analyzer isn't comparing (no baseline, off speed, or not yet armed).
+function levelVar(r) {
+  const [warn, alarm] = thresholds();
+  return !(r > 0) ? null : r >= alarm ? '--alarm' : r >= warn ? '--warn' : '--ok';
+}
+
+function drawSpectrum(f) {
+  const marks = $('marks').checked, showBase = $('baseLine').checked, levels = $('levelCol').checked;
+  const bases = showBase ? bandBaselines(f) : [];
+  const { g, w, h } = setupCanvas($('spec'));
+  const narrow = w < 560;
+  const L = 48, R = 8, Tp = marks ? (narrow ? 54 : 40) : 8, B = 38, pw = w - L - R, ph = h - Tp - B;
+  const log = $('logScale').checked;
+  // The full spectrum when the frame has one (USB), else the radio's latest SPECTRUM8.
+  const full = f.amp && f.amp.length;
+  const pts = full ? f.amp : spec8 ? spec8.amp : null;
+  const at = full ? k => k * P.BIN_HZ : k => (k * spec8.group + (spec8.group - 1) / 2) * P.BIN_HZ;
+  const top = log ? 20 : Math.max(0.05, ...(pts || [0]), ...bases) * 1.1, bot = log ? -80 : 0; // dB re 1 g
+  // Across: Hz, or multiples of the main rotor's speed (the tracked one, else the profile's), up to a little past the
+  // highest band in range.
+  const f1 = f.band_hz[0] > 0 ? f.band_hz[0] : 0, ord = $('orderAxis').checked && f1 > 0;
+  const mults = f.band_hz.map(v => v / f1).filter(m => m > 0 && m * f1 <= P.USE_HZ);
+  const maxO = ord ? Math.min(P.USE_HZ / f1, Math.max(6, Math.ceil(Math.max(...mults) * 1.2))) : 0;
+  const span = ord ? maxO * f1 : P.USE_HZ;
+  const x = hz => L + pw * hz / span;
+  const y = a => {
+    const v = log ? 20 * Math.log10(Math.max(a, 1e-5)) : a;
+    return Tp + ph * (1 - (Math.min(top, Math.max(bot, v)) - bot) / (top - bot));
+  };
+  g.font = '11px system-ui, sans-serif';
+  g.fillStyle = css('--muted');
+  g.strokeStyle = css('--grid');
+  g.lineWidth = 1;
+  // Ticks: [Hz, first label, second label]. In Hz the second is rpm (times 60); in multiples, the first is the
+  // multiple and the second its frequency.
+  const xt = [];
+  if (ord) {
+    const st = maxO > 14 ? 2 : 1;
+    for (let o = 0; o <= maxO + 1e-9; o += st) xt.push([o * f1, o + '×', o ? Math.round(o * f1) + ' Hz' : '0', (o / st) % 2 === 1]);
+    xt[xt.length - 1][1] += ' rotor';
+  } else {
+    for (let hz = 0; hz <= 700; hz += 100)
+      xt.push([hz, hz + (hz === 700 ? ' Hz' : ''), hz ? `${(hz * 60 / 1000).toFixed(0)}k` + (hz === 700 ? ' rpm' : '') : '0',
+        hz % 200 || hz === 600]);
+  }
+  xt.forEach(([hz, l1, l2, minor], i) => {
+    g.beginPath(); g.moveTo(x(hz), Tp); g.lineTo(x(hz), Tp + ph); g.stroke();
+    if (narrow && i !== xt.length - 1 && minor) return;
+    for (const [lab, yy] of [[l1, h - 20], [l2, h - 5]])
+      g.fillText(lab, Math.min(x(hz) - (i ? g.measureText(lab).width / 2 : 0), w - g.measureText(lab).width - 2), yy);
+  });
+  const ticks = log ? [[10, '10 g'], [1, '1 g'], [0.1, '100 mg'], [0.01, '10 mg'], [0.001, '1 mg'], [0.0001, '0.1 mg']] :
+    [[0, '0'], [top / 2, `${(top * 500).toFixed(0)} mg`], [top, `${(top * 1000).toFixed(0)} mg`]];
+  for (const [t, lab] of ticks) {
+    const yy = y(t);
+    g.beginPath(); g.moveTo(L, yy); g.lineTo(L + pw, yy); g.stroke();
+    g.fillText(lab, 2, yy + 4);
+  }
+  // Bands: shaded, and with markers on, outlined and labelled. Labels that would collide go down a row.
+  const hz = bandCentres(f), rowEnd = [-1e9, -1e9, -1e9];
+  for (let b = 0; b < 6; b++) {
+    const c = hz[b], hw = P.bandHalfWidth(c);
+    if (!(c > 0) || c + hw > P.USE_HZ || c > span) continue;
+    const lv = levels && levelVar(f.ratio[b]);
+    const col = css(lv || CH_VARS[P.BAND_CHANNEL[b]]), x0 = x(c - hw), bw = Math.max(4, x(c + hw) - x0);
+    g.fillStyle = col;
+    g.globalAlpha = lv ? 0.3 : marks ? 0.15 : 0.18;
+    g.fillRect(x0, Tp, bw, ph);
+    g.globalAlpha = 1;
+    if (!marks) continue;
+    g.strokeStyle = col;
+    g.strokeRect(x0 + 0.5, Tp + 0.5, bw - 1, ph - 1);
+    g.font = '600 11px system-ui, sans-serif';
+    const lab = (narrow ? BAND_SHORT[b] : BAND_LABEL[b]) + (lv ? ` ${f.ratio[b].toFixed(1)}×` : '');
+    const tw = g.measureText(lab).width;
+    const lx = Math.min(L + pw - tw, Math.max(L, x(c) - tw / 2));
+    let row = rowEnd.findIndex(e => lx > e + 6);
+    if (row < 0) row = 2;
+    rowEnd[row] = lx + tw;
+    const ly = 12 + 14 * row;
+    g.fillText(lab, lx, ly);
+    g.beginPath(); g.moveTo(x(c), ly + 3); g.lineTo(x(c), Tp); g.stroke();
+    g.font = '11px system-ui, sans-serif';
+  }
+  $('specNote').textContent = !f.tracking && hz.some(x => x > 0) ? 'no rotor: bands at the profile headspeed' :
+    full ? '' : spec8 ? 'over the radio: 1.95 Hz points' : '';
+  if (!pts) {
+    g.fillStyle = css('--muted');
+    g.fillText('No spectrum yet.', L + 8, Tp + 16);
+    return;
+  }
+  g.strokeStyle = css('--plot');
+  g.lineWidth = 1.25;
+  g.beginPath();
+  for (let k = 0; k < pts.length && at(k) <= span; k++) {
+    const xx = x(at(k)), yy = y(pts[k]);
+    if (k) g.lineTo(xx, yy); else g.moveTo(xx, yy);
+  }
+  g.stroke();
+  // Baselines: a dashed line across each band at its baseline level. A band's level is about its peak, so a peak
+  // reaching the line is at 1x.
+  if (showBase) {
+    g.setLineDash([5, 3]); g.lineWidth = 2;
+    for (let b = 0; b < 6; b++) {
+      const c = hz[b], hw = P.bandHalfWidth(c);
+      if (!(c > 0) || c + hw > P.USE_HZ || c > span || !(bases[b] > 0)) continue;
+      g.strokeStyle = css(CH_VARS[P.BAND_CHANNEL[b]]);
+      const yy = y(bases[b]);
+      g.beginPath(); g.moveTo(x(c - hw) - 3, yy); g.lineTo(x(c + hw) + 3, yy); g.stroke();
+    }
+    g.setLineDash([]);
+  }
+  // Min/max hold: a bar from each band's lowest to highest level since Reset, the highest as a heavier line.
+  if ($('holdOn').checked) {
+    for (let b = 0; b < 6; b++) {
+      const c = hz[b], hw = P.bandHalfWidth(c);
+      if (!(c > 0) || c + hw > P.USE_HZ || c > span || !(hold.max[b] > 0)) continue;
+      const col = css(CH_VARS[P.BAND_CHANNEL[b]]), x0 = x(c - hw) - 4, x1 = x(c + hw) + 4;
+      const y0 = y(hold.max[b]), y1 = y(hold.min[b]);
+      g.fillStyle = col; g.globalAlpha = 0.22; g.fillRect(x0, y0, x1 - x0, Math.max(1, y1 - y0)); g.globalAlpha = 1;
+      g.strokeStyle = col;
+      g.lineWidth = 2.5; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y0); g.stroke();
+      g.lineWidth = 1.25; g.beginPath(); g.moveTo(x0, y1); g.lineTo(x1, y1); g.stroke();
+    }
+  }
+}
+
+// The last 2 minutes: each channel's worst band against its baseline, and headspeed on its own scale.
+function drawHistory() {
+  const { g, w, h } = setupCanvas($('hist'));
+  const L = 34, R = 48, Tp = 8, B = 20, pw = w - L - R, ph = h - Tp - B, rmax = 2.6;
+  const now = hist.length ? hist[hist.length - 1].t : 0;
+  const x = t => L + pw * (1 - (now - t) / 120), y = r => Tp + ph * (1 - Math.min(rmax, r) / rmax);
+  const p = activeProfile(), nom = p ? p.headspeed_rpm : Math.max(1000, ...hist.map(q => q.rpm));
+  const yr = rpm => Tp + ph * (1 - (rpm - 0.8 * nom) / (0.35 * nom));
+  g.font = '11px system-ui, sans-serif';
+  g.strokeStyle = css('--grid'); g.fillStyle = css('--muted'); g.lineWidth = 1;
+  for (const r of [0, 1, 2]) { g.beginPath(); g.moveTo(L, y(r)); g.lineTo(L + pw, y(r)); g.stroke(); g.fillText(r + '×', 6, y(r) + 4); }
+  for (const rpm of [0.9 * nom, nom, 1.1 * nom].map(r => Math.round(r / 10) * 10)) g.fillText(rpm, L + pw + 6, yr(rpm) + 4);
+  for (let s = 0; s <= 120; s += 30) g.fillText(s ? `−${s} s` : 'now', x(now - s) - (s ? 14 : 20), h - 5);
+  const warn = p ? p.warn_ratio : 1.5, alarm = p ? p.alarm_ratio : 2;
+  g.setLineDash([4, 4]);
+  for (const [r, v] of [[warn, '--warn'], [alarm, '--alarm']]) {
+    g.strokeStyle = css(v); g.beginPath(); g.moveTo(L, y(r)); g.lineTo(L + pw, y(r)); g.stroke();
+  }
+  g.setLineDash([]);
+  g.save();
+  g.beginPath(); g.rect(L, Tp, pw, ph); g.clip();
+  g.strokeStyle = css('--muted'); g.globalAlpha = 0.6; g.beginPath();
+  let on = false;
+  for (const q of hist) {
+    if (!(q.rpm > 0)) { on = false; continue; }
+    if (on) g.lineTo(x(q.t), yr(q.rpm)); else g.moveTo(x(q.t), yr(q.rpm));
+    on = true;
+  }
+  g.stroke();
+  g.globalAlpha = 1;
+  for (let c = 0; c < 3; c++) {
+    g.strokeStyle = css(CH_VARS[c]); g.lineWidth = 1.75; g.beginPath();
+    on = false;
+    for (const q of hist) {
+      if (!(q.ch[c] > 0)) { on = false; continue; }
+      if (on) g.lineTo(x(q.t), y(q.ch[c])); else g.moveTo(x(q.t), y(q.ch[c]));
+      on = true;
+    }
+    g.stroke();
+  }
+  g.restore();
+}
+
+function addEvent(e) {
+  const ul = $('events');
+  if (ul.firstElementChild && ul.firstElementChild.classList.contains('note')) ul.innerHTML = '';
+  const li = document.createElement('li');
+  const when = new Date().toLocaleTimeString();
+  const shared = e.shared ? ` (shared with ${P.BANDS.filter((_, i) => e.shared & (1 << i)).join(', ')})` : '';
+  const what = e.kind === 0 ? `spike, ${e.seconds.toFixed(1)} s` : e.kind === 1 ? `sustained ${P.LEVELS[e.level]}` :
+    `cleared after ${e.seconds.toFixed(1)} s`;
+  li.innerHTML = `<b>${when}</b> ${P.BANDS[e.band]}${shared}: ${what}, peak ${e.peak_ratio.toFixed(2)}×`;
+  ul.prepend(li);
+}
+
+// ---- Profiles ----
+
+async function loadProfiles() {
+  const r = await link.command(T.LIST_PROFILES);
+  profiles = r.packets.filter(p => p.type === T.PROFILE).map(p => P.decodeProfile(p.payload)).filter(Boolean);
+  renderProfileList();
+  if (!editing || !profiles.find(p => p.id === editing.id)) edit(profiles[0] || P.defaultProfile());
+  else edit(profiles.find(p => p.id === editing.id));
+}
+
+function renderProfileList() {
+  $('plist').innerHTML = '';
+  for (const p of profiles) {
+    const b = document.createElement('button');
+    b.className = editing && editing.id === p.id ? 'sel' : '';
+    b.innerHTML = `${escapeHtml(p.name)} <span class="note">#${p.id} · ${Math.round(p.headspeed_rpm)} rpm</span>` +
+      (status && status.active_id === p.id ? ' <span class="pill ok">active</span>' : '');
+    b.onclick = () => edit(p);
+    $('plist').append(b);
+  }
+  if (!profiles.length) $('plist').innerHTML = '<p class="note">None yet.</p>';
+}
+
+const escapeHtml = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const NUM = ['id', 'power', 'headspeed_rpm', 'main_blades', 'tail_blades', 'tail_ratio', 'motor_ratio', 'pinion_teeth',
+  'warn_ratio', 'alarm_ratio', 'zero_ratio', 'sustain_s'];
+
+function edit(p) {
+  editing = JSON.parse(JSON.stringify(p));
+  const form = $('ed');
+  form.name.value = p.name;
+  for (const k of NUM) form[k].value = +(+p[k]).toFixed(4);
+  $('mainTeeth').value = p.pinion_teeth ? Math.round(p.motor_ratio * p.pinion_teeth) : '';
+  $('edTitle').textContent = profiles.find(x => x.id === p.id) ? `Profile #${p.id}` : 'New profile (not saved yet)';
+  const has = p.baseline.some(x => x > 0);
+  renderCurve(p);
+  $('baseNote').textContent = has ? 'Has a baseline. Alerts compare against it.' :
+    'No baseline yet. Fly a known-good flight, then use it as the baseline from the Flights tab.';
+  renderProfileList();
+  check();
+}
+
+function readForm() {
+  const form = $('ed'), p = Object.assign({}, editing);
+  p.name = form.name.value.trim();
+  for (const k of NUM) p[k] = +form[k].value;
+  return p;
+}
+
+let checkTimer;
+function check() {
+  clearTimeout(checkTimer);
+  checkTimer = setTimeout(async () => {
+    if (!link) return renderCheck(null, readForm());
+    const p = readForm();
+    try {
+      const r = await link.command(T.CHECK_PROFILE, P.encodeProfile(p));
+      const c = r.packets.find(x => x.type === T.CHECK);
+      renderCheck(c ? P.decodeCheck(c.payload) : null, p);
+    } catch (e) { renderCheck(null, p); }
+  }, 150);
+}
+
+function renderCheck(c, p) {
+  lastCheck = c;
+  const hz = c ? c.hz : P.BANDS.map((_, b) => P.bandMultiple(p, b) * p.headspeed_rpm / 60);
+  $('checkRows').innerHTML = P.BANDS.map((n, b) => {
+    let st = c ? P.BAND_STATE[c.state[b]] : '';
+    if (c && c.state[b] === 2) st += hz[b] > P.USE_HZ ? ' (above 700 Hz)' : ' (too low)';
+    if (c && c.shared[b]) st = 'shared with ' + P.BANDS.filter((_, i) => c.shared[b] & (1 << i)).join(', ');
+    const cls = c && c.shared[b] ? 'warn' : c && c.state[b] ? '' : 'ok';
+    return `<tr><td><span class="swatch" style="background:var(${CH_VARS[P.BAND_CHANNEL[b]]})"></span>${n}</td>
+      <td class="n">${hz[b] > 0 ? hz[b].toFixed(1) : '–'}</td><td><span class="pill ${cls}">${st || '–'}</span></td>
+      <td class="n">${p.baseline[b] > 0 ? (p.baseline[b] * 1000).toFixed(1) : '–'}</td></tr>`;
+  }).join('');
+  $('checkErr').textContent = c && c.errors ? 'Fix: ' + c.errorNames.join(', ') + '.' : '';
+}
+
+function renderCurve(p) {
+  $('curveHead').innerHTML = '<tr><th>Headspeed, rpm</th><th class="n">Time, s</th>' +
+    P.BANDS.map(n => `<th class="n">${n}, mg</th>`).join('') + '</tr>';
+  const rows = [];
+  for (let k = 0; k < P.BASE_BINS; k++) {
+    const lo = p.headspeed_rpm * (0.9 + 0.025 * k), hi = lo + p.headspeed_rpm * 0.025;
+    const mg = p.base_mg ? p.base_mg[k] : [0, 0, 0, 0, 0, 0], n = p.base_n ? p.base_n[k] : 0;
+    rows.push(`<tr><td>${Math.round(lo)}–${Math.round(hi)}</td><td class="n">${n ? (n / 4).toFixed(0) : '–'}</td>` +
+      mg.map(v => `<td class="n">${v || '–'}</td>`).join('') + '</tr>');
+  }
+  $('curveRows').innerHTML = rows.join('');
+}
+
+async function run(fn) {
+  if (!link) return toast('Not connected.');
+  try { await fn(); } catch (e) { toast(e.message); }
+}
+
+function result(r, ok) {
+  if (r.result === 0) { if (ok) toast(ok); return true; }
+  toast('The analyzer said: ' + P.RESULT[r.result]);
+  return false;
+}
+
+// ---- Flights ----
+
+let flights = [];
+async function loadFlights() {
+  const r = await link.command(T.LIST_FLIGHTS);
+  flights = r.packets.filter(p => p.type === T.SUMMARY).map(p => P.decodeSummary(p.payload)).filter(Boolean);
+  keepHistory(flights);
+  $('flightRows').innerHTML = flights.map(s => {
+    const prof = profiles.find(p => p.id === s.profile_id);
+    return `<tr><td>${s.flight_no}</td><td>${prof ? escapeHtml(prof.name) : '#' + s.profile_id}</td>
+      <td class="n">${fmtTime(s.duration_s)}</td><td class="n">${fmtTime(s.on_speed_s)}</td>
+      <td class="n">${s.avg_rpm ? Math.round(s.avg_rpm) : '–'}</td>
+      <td class="n">${s.min_health === P.NO_HEALTH ? '–' : s.min_health}</td><td class="n">${s.recovered ? '<span title="Rebuilt after a power cut: spikes not counted">–</span>' : s.spikes}</td>
+      <td class="n">${s.sustained}</td>
+      <td><button data-base="${s.flight_no}" ${s.on_speed_s < 40 ? 'disabled title="Under 40 s on speed"' : ''}>New baseline</button>
+      <button data-add="${s.flight_no}" ${s.on_speed_s < 40 ? 'disabled title="Under 40 s on speed"' : ''}>Add to baseline</button>
+      <button data-spool="${s.flight_no}">Spool-up view</button> <button data-csv="${s.flight_no}">CSV</button></td></tr>`;
+  }).join('') || '<tr><td colspan="9" class="note">No flights stored.</td></tr>';
+}
+
+const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+// ---- Trends: every flight summary this page has read, kept in the browser so it outlives clearing the board's log.
+// The demo's flights go in a store of their own. Flights are keyed by profile name, number and length, so reading
+// the same flight again doesn't add it twice.
+const histKey = () => link && link.demo ? 'flightHistoryDemo' : 'flightHistory';
+function loadHistory(key) {
+  try { return JSON.parse(localStorage.getItem(key || histKey()) || '[]'); } catch (e) { return []; }
+}
+function keepHistory(list) {
+  const hist = loadHistory(), have = new Set(hist.map(h => h.key));
+  for (const s of list) {
+    const prof = profiles.find(p => p.id === s.profile_id), name = prof ? prof.name : `profile ${s.profile_id}`;
+    const key = `${name}|${s.flight_no}|${Math.round(s.duration_s)}`;
+    if (have.has(key) || s.on_speed_s < 10) continue; // a short hop has no levels worth trending
+    have.add(key);
+    hist.push({ key, name, no: s.flight_no, seen: new Date().toISOString(), dur: s.duration_s, on: s.on_speed_s,
+      rpm: s.avg_rpm, health: s.min_health, alerts: s.sustained,
+      avg: s.band.map(x => x.avg), peak: s.band.map(x => x.peak), warn: s.band.map(x => x.warn_s),
+      base: prof ? prof.baseline.slice() : null });
+  }
+  try { localStorage.setItem(histKey(), JSON.stringify(hist)); } catch (e) {}
+  trendProfiles();
+}
+function trendProfiles() {
+  const names = [...new Set(loadHistory().map(h => h.name))], sel = $('trendProf'), keep = sel.value;
+  const active = activeProfile();
+  sel.innerHTML = names.map(n => `<option>${escapeHtml(n)}</option>`).join('') || '<option value="">none yet</option>';
+  sel.value = names.includes(keep) ? keep : active && names.includes(active.name) ? active.name : names[0] || '';
+  drawTrend();
+}
+function drawTrend() {
+  const { g, w, h } = setupCanvas($('trend'));
+  const what = $('trendWhat').value, name = $('trendProf').value;
+  // Oldest first: by when first seen, then by number (numbers can restart after the log is cleared).
+  const fl = loadHistory().filter(x => x.name === name).sort((a, b) => a.seen < b.seen ? -1 : a.seen > b.seen ? 1 : a.no - b.no);
+  const prof = profiles.find(p => p.name === name);
+  g.font = '11px system-ui, sans-serif';
+  if (!fl.length) {
+    g.fillStyle = css('--muted');
+    g.fillText('No flights yet. Connect to the analyzer; each flight it holds is added here.', 12, 24);
+    $('trendNote').textContent = '';
+    return;
+  }
+  const val = (x, b) => {
+    if (what === 'warn') return x.warn[b];
+    if (what === 'ratio') { const bs = x.base && x.base[b]; return bs > 0 && x.avg[b] > 0 ? x.avg[b] / bs : 0; }
+    return (what === 'peak' ? x.peak[b] : x.avg[b]) * 1000; // mg
+  };
+  const bands = [0, 1, 2, 3, 4, 5].filter(b => fl.some(x => val(x, b) > 0));
+  const unit = what === 'warn' ? 's' : what === 'ratio' ? '×' : 'mg';
+  // A round step giving about 4 intervals, and the axis top it makes.
+  const raw = Math.max(what === 'ratio' ? 2.2 : 1e-3, ...fl.flatMap(x => bands.map(b => val(x, b)))) * 1.05 / 4;
+  const mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(st => st >= raw);
+  const max = Math.ceil(raw * 4 / step) * step, nt = Math.round(max / step);
+  const L = 52, R = 12, Tp = 10, B = 40, pw = w - L - R, ph = h - Tp - B, n = fl.length;
+  const x = i => L + (n === 1 ? pw / 2 : pw * i / (n - 1)), y = v => Tp + ph * (1 - Math.min(v, max) / max);
+  g.strokeStyle = css('--grid'); g.fillStyle = css('--muted'); g.lineWidth = 1;
+  for (let k = 0; k <= nt; k++) {
+    const v = step * k, yy = y(v);
+    g.beginPath(); g.moveTo(L, yy); g.lineTo(L + pw, yy); g.stroke();
+    g.fillText(+v.toPrecision(3) + ' ' + unit, 2, yy + 4);
+  }
+  const every = Math.max(1, Math.ceil(n / Math.floor(pw / 46)));
+  fl.forEach((f, i) => { if (i % every === 0 || i === n - 1) g.fillText('#' + f.no, x(i) - 10, h - 24); });
+  g.fillText('flight, oldest first', L, h - 6);
+  // Alert thresholds on the ratio view; the baseline itself on the level views.
+  g.setLineDash([5, 4]);
+  if (what === 'ratio' && prof) {
+    for (const [r, v] of [[prof.warn_ratio, '--warn'], [prof.alarm_ratio, '--alarm']]) {
+      g.strokeStyle = css(v); g.beginPath(); g.moveTo(L, y(r)); g.lineTo(L + pw, y(r)); g.stroke();
+    }
+  } else if (what === 'avg' && prof) {
+    for (const b of bands) {
+      if (!(prof.baseline[b] > 0)) continue;
+      g.strokeStyle = css(CH_VARS[P.BAND_CHANNEL[b]]); g.globalAlpha = 0.6;
+      g.beginPath(); g.moveTo(L, y(prof.baseline[b] * 1000)); g.lineTo(L + pw, y(prof.baseline[b] * 1000)); g.stroke();
+      g.globalAlpha = 1;
+    }
+  }
+  g.setLineDash([]);
+  // One line per band, its channel's colour; the second band of a channel (blade-passing, mesh) dotted.
+  for (const b of bands) {
+    g.strokeStyle = g.fillStyle = css(CH_VARS[P.BAND_CHANNEL[b]]);
+    g.lineWidth = 2; g.setLineDash(b % 2 ? [2, 3] : []);
+    g.beginPath();
+    let on = false;
+    fl.forEach((f, i) => {
+      const v = val(f, b);
+      if (!(v > 0) && what !== 'warn') { on = false; return; }
+      if (on) g.lineTo(x(i), y(v)); else g.moveTo(x(i), y(v));
+      on = true;
+    });
+    g.stroke(); g.setLineDash([]);
+    fl.forEach((f, i) => { const v = val(f, b); if (v > 0) { g.beginPath(); g.arc(x(i), y(v), 2.5, 0, 7); g.fill(); } });
+  }
+  // Key.
+  let kx = L + 150;
+  g.font = '11px system-ui, sans-serif';
+  for (const b of bands) {
+    const lab = P.BANDS[b], tw = g.measureText(lab).width;
+    if (kx + tw + 24 > w) break;
+    g.strokeStyle = css(CH_VARS[P.BAND_CHANNEL[b]]); g.lineWidth = 2; g.setLineDash(b % 2 ? [2, 3] : []);
+    g.beginPath(); g.moveTo(kx, h - 10); g.lineTo(kx + 14, h - 10); g.stroke(); g.setLineDash([]);
+    g.fillStyle = css('--muted'); g.fillText(lab, kx + 18, h - 6);
+    kx += tw + 32;
+  }
+  $('trendNote').textContent = `${n} flight${n === 1 ? '' : 's'}`;
+}
+$('trendProf').onchange = drawTrend;
+$('trendWhat').onchange = drawTrend;
+trendProfiles();
+$('bTrendForget').onclick = () => {
+  try { localStorage.removeItem(histKey()); } catch (e) {}
+  trendProfiles();
+  toast('Flight history forgotten. The board\'s flight log is unchanged.');
+};
+
+async function fetchRecords(no) {
+  const all = [];
+  for (let first = 0; ; first += 64) {
+    const req = new P.W(9).u32(no).u32(first).u8(64).done();
+    const r = await link.command(T.GET_RECORDS, req);
+    const pkt = r.packets.find(p => p.type === T.RECORDS);
+    const got = pkt ? P.decodeRecords(pkt.payload).records : [];
+    all.push(...got);
+    if (got.length < 64) return all;
+  }
+}
+
+// Builds the baseline by headspeed from a flight's 4 Hz records (protocol.js buildBaseline) and saves it to the
+// flight's profile.
+async function buildBaseline(no, merge) {
+  const s = flights.find(x => x.flight_no === no);
+  await loadProfiles();
+  const p = s && profiles.find(x => x.id === s.profile_id);
+  if (!p) return toast(`Flight ${no}'s profile is no longer on the analyzer.`);
+  const what = merge ? `Add flight ${no} to the baseline of "${p.name}"?` :
+    `Replace the baseline of "${p.name}" with flight ${no} alone?`;
+  if (!confirm(what)) return;
+  const b = P.buildBaseline(p, [await fetchRecords(no)], merge);
+  if (!b) return toast(`Flight ${no} has no time after 30 s on speed.`);
+  const r = await link.command(T.PUT_PROFILE, P.encodeProfile(b.profile));
+  if (result(r, `${merge ? 'Added' : 'Set'}: ${(b.frames / 4).toFixed(0)} s of flight ${no}, ${b.ranges} headspeed ranges filled.`)) {
+    await loadProfiles();
+    edit(profiles.find(x => x.id === p.id) || b.profile);
+  }
+}
+
+async function spoolView(no) {
+  const recs = await fetchRecords(no);
+  $('spoolCard').hidden = false;
+  $('spoolTitle').textContent = `Flight ${no}: band level against headspeed`;
+  const { g, w, h } = setupCanvas($('spool'));
+  const L = 48, R = 8, Tp = 8, B = 24, pw = w - L - R, ph = h - Tp - B;
+  const pts = recs.filter(r => r.status & P.FLOG.TRACKING);
+  const nice = (max, n) => { // a round step giving about n intervals, and the axis top it makes
+    const raw = max / n, mag = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(st => st >= raw);
+    return { step, top: Math.ceil(max / step) * step };
+  };
+  const xs = nice(Math.max(100, ...pts.map(r => r.rpm)), 4);
+  const ys = nice(Math.max(0.01, ...pts.flatMap(r => r.mag.filter(m => m >= 0))) * 1000, 4);
+  const maxRpm = xs.top, maxG = ys.top / 1000;
+  g.font = '11px system-ui, sans-serif';
+  g.strokeStyle = css('--grid'); g.fillStyle = css('--muted');
+  for (let v = 0; v <= xs.top + 1e-9; v += xs.step) {
+    const xx = L + pw * v / xs.top;
+    g.beginPath(); g.moveTo(xx, Tp); g.lineTo(xx, Tp + ph); g.stroke();
+    g.fillText(v + (v + xs.step > xs.top ? ' rpm' : ''), xx - (v ? 24 : 0), h - 6);
+  }
+  for (let v = 0; v <= ys.top + 1e-9; v += ys.step) {
+    const yy = Tp + ph * (1 - v / ys.top);
+    g.beginPath(); g.moveTo(L, yy); g.lineTo(L + pw, yy); g.stroke();
+    g.fillText(+v.toFixed(1) + ' mg', 2, yy + 4);
+  }
+  for (let b = 0; b < 6; b++) {
+    g.fillStyle = css(CH_VARS[P.BAND_CHANNEL[b]]);
+    for (const r of pts) {
+      if (r.mag[b] < 0) continue;
+      g.globalAlpha = b % 2 ? 0.45 : 0.85;
+      g.fillRect(L + pw * r.rpm / maxRpm - 1.5, Tp + ph * (1 - r.mag[b] / maxG) - 1.5, 3, 3);
+    }
+  }
+  g.globalAlpha = 1;
+  $('spoolCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function downloadCsv(no) {
+  const recs = await fetchRecords(no);
+  const head = ['t_s', 'rpm', ...P.BANDS.map(b => b.replace(/[ /]/g, '_') + '_g'), 'health', 'tracking', 'on_speed',
+    'alert_main', 'alert_tail', 'alert_motor'];
+  const rows = recs.map(r => [r.t_ms / 1000, r.rpm, ...r.mag.map(m => (m < 0 ? '' : m.toFixed(5))),
+    r.health === P.NO_HEALTH ? '' : r.health, r.status & 1 ? 1 : 0, r.status & 2 ? 1 : 0,
+    (r.status >> 2) & 3, (r.status >> 4) & 3, (r.status >> 6) & 3]);
+  const blob = new Blob([[head, ...rows].map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `flight-${no}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ---- Rotor: tracking the main blades from the vertical 1/rev (track.js has the arithmetic) ----
+// One reading as it is, one per blade with only that blade's link moved by the trial change, then the changes, then
+// a check. Each reading starts by itself once the rotor is on speed and beeps when done, so it can be taken while
+// flying. The session is kept in the browser, so a reload (or the Mac app updating itself) doesn't lose it.
+
+let trk = null, trkMeas = null, trkNoSplit = 0, audio = null;
+try { trk = JSON.parse(localStorage.getItem('trackSession') || 'null'); } catch (e) {}
+const trkSave = () => { try { localStorage.setItem('trackSession', JSON.stringify(trk)); } catch (e) {} };
+const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const mg = g => (g * 1000).toFixed(0);
+
+function trkNew(keepDemo) {
+  const p = activeProfile();
+  trk = { n: Math.max(2, Math.min(6, Math.round(+$('trkN').value) || 2)), t: +$('trkT').value, secs: +$('trkSecs').value,
+    hs: p ? p.headspeed_rpm : 0, runs: [], result: null,
+    demoBase: keepDemo && trk ? trk.demoBase : new Array(6).fill(0) };
+  trkMeas = null;
+  trkSave();
+  drawTrack();
+}
+
+// The links for reading r, in turns from where they were at the start: none, one blade's trial, then the changes.
+function trkLinks(r) {
+  const z = new Array(trk.n).fill(0);
+  if (r >= 1 && r <= trk.n) z[r - 1] = trk.t;
+  if (r > trk.n && trk.result) return trk.result.rounded.slice();
+  return z;
+}
+const trkLabel = r => r === 0 ? 'As it is' : r <= trk.n ? `Trial on ${Track.bladeName(r - 1)}` : 'Check';
+const linksText = c => c.map((x, i) => x ? `${Track.bladeName(i)} ${Track.turnsText(x)}` : '').filter(Boolean).join(', ') || 'as they were';
+
+function beep() {
+  try {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + 0.6);
+  } catch (e) {}
+}
+
+function trkStart() {
+  try { audio = audio || new AudioContext(); audio.resume(); } catch (e) {}
+  const r = trk.runs.length;
+  if (link && link.demo) link.demo.setLinks(trk.demoBase.map((b, i) => b + (trkLinks(r)[i] || 0)));
+  trkMeas = { s: [], skip: 8 }; // 2 s to settle after the rotor comes on speed
+  drawTrack();
+}
+
+function trkFinish() {
+  const s = trkMeas.s;
+  trkMeas = null;
+  trk.runs.push({ links: trkLinks(trk.runs.length), rpm: median(s.map(x => x.rpm)), along: median(s.map(x => x.a)),
+    across: median(s.map(x => x.c)) });
+  if (trk.runs.length === trk.n + 1)
+    trk.result = Track.solve(trk.n, trk.t, trk.runs[0].along, trk.runs.slice(1).map(x => x.along));
+  trkSave();
+  beep();
+  drawTrack();
+}
+
+function trackFrame(f) {
+  if (f.tracking && f.on_speed && !(f.main_along >= 0)) trkNoSplit++;
+  else if (f.main_along >= 0) trkNoSplit = 0;
+  if (trkMeas && trk && f.tracking && f.on_speed && f.main_along >= 0) {
+    if (!trk.hs) trk.hs = f.rpm;
+    if (trkMeas.skip > 0) trkMeas.skip--;
+    else trkMeas.s.push({ a: Track.atHeadspeed(f.main_along, f.rpm, trk.hs), c: Track.atHeadspeed(f.main_across, f.rpm, trk.hs), rpm: f.rpm });
+    if (trkMeas.s.length >= trk.secs * 4) return trkFinish();
+  }
+  if ($('rotor').classList.contains('on')) trackLive(f);
+}
+
+function trackLive(f) {
+  const m = f && f.mag[0] >= 0 ? f.mag[0] : -1;
+  $('r1rev').textContent = m >= 0 ? mg(m) + ' mg' : '–';
+  $('r1revS').textContent = !f || !f.tracking ? 'no rotor turning' : !f.on_speed ? 'spooling up' :
+    f.ratio[0] > 0 ? `${f.ratio[0].toFixed(2)}× baseline` : 'on speed';
+  $('rTrack').textContent = f && f.main_along >= 0 ? mg(f.main_along) + ' mg' : '–';
+  $('rBal').textContent = f && f.main_across >= 0 ? mg(f.main_across) + ' mg' : '–';
+  $('trkNote').textContent = trkNoSplit > 8 ? 'This firmware doesn\'t send the track split: flash the current firmware first.' : '';
+  const pr = $('trkProg');
+  if (pr && trkMeas) pr.textContent = !f || !f.tracking || !f.on_speed ? 'Waiting for the rotor to come on speed…' :
+    trkMeas.skip > 0 ? 'On speed: settling…' : `Reading: ${Math.floor(trkMeas.s.length / 4)} of ${trk.secs} s`;
+}
+
+function drawTrack() {
+  if (!trk) trkNew();
+  for (const id of ['trkN', 'trkT', 'trkSecs']) $(id).disabled = trk.runs.length > 0 || !!trkMeas;
+  const p = activeProfile();
+  if (!trk.runs.length && !trkMeas && p && (trk.n !== p.main_blades || trk.hs !== p.headspeed_rpm)) {
+    trk.n = p.main_blades; trk.hs = p.headspeed_rpm; trkSave(); // follow the profile until the first reading
+  }
+  $('trkN').value = trk.n; $('trkT').value = trk.t; $('trkSecs').value = trk.secs;
+  const r = trk.runs.length, n = trk.n, B = Track.bladeName, turns = trk.t === 1 ? '1 turn' : `${Track.turnsText(trk.t).slice(1)} turns`;
+  const hs = trk.hs ? `${Math.round(trk.hs).toLocaleString()} rpm` : 'the first reading\'s headspeed';
+  $('trkRuns').innerHTML = trk.runs.map((x, i) => `<tr><td>${trkLabel(i)}</td><td>${linksText(x.links)}</td>
+    <td class="n">${Math.round(x.rpm).toLocaleString()}</td><td class="n">${mg(x.along)}</td><td class="n">${mg(x.across)}</td></tr>`).join('') ||
+    `<tr><td colspan="5" class="note">Readings appear here, scaled to ${hs}.</td></tr>`;
+
+  const res = trk.result;
+  const resHtml = !res ? '' : `<table><thead><tr><th>Blade</th><th class="n">Move its link</th><th>Which way</th></tr></thead><tbody>` +
+    res.rounded.map((c, i) => `<tr><td>${B(i)}</td><td class="n"><b>${Track.turnsText(c)}</b> turn${Math.abs(c) === 1 || !c ? '' : 's'}</td>
+      <td>${!c ? 'leave it' : c > 0 ? 'the same way as the trial' : 'the other way'}</td></tr>`).join('') + `</tbody></table>
+    <p class="note">Rounded to 1/8 turn. Expected track afterwards about ${mg(res.after)} mg, from ${mg(res.v0)} mg. Each turn on
+      one blade moves the track 1/rev by up to ${mg(res.k)} mg.${Math.abs(res.fit / res.v0 - 1) > 0.3 ? ` <span class="err">The readings
+      don't quite agree (they point to ${mg(res.fit)} mg as it was, against ${mg(res.v0)} mg read): hover more steadily or take longer
+      readings; this may need a second round.</span>` : ''}</p>`;
+
+  let step = '';
+  const start = label => trkMeas ? `<div class="row"><button id="bTrkCancel">Cancel reading</button><span class="note" id="trkProg">Waiting for the rotor to come on speed…</span></div>` :
+    `<div class="row"><button class="primary" id="bTrkGo">${label}</button></div>`;
+  if (r === 0)
+    step = `<p><b>1. As it is.</b> Mark the blades ${Array.from({ length: n }, (_, i) => B(i)).join(', ')} going round the way the head turns
+      (start at any blade). Press Start reading, then spool up and hover steadily. It reads ${trk.secs} s on speed by itself
+      and beeps when it has; then land.</p>` + start('Start reading');
+  else if (r <= n) {
+    const prev = r > 1 ? `Put blade ${B(r - 2)}'s link back exactly where it was. ` : '';
+    step = `<p><b>${r + 1}. Trial on blade ${B(r - 1)}.</b> Power down. ${prev}Move blade ${B(r - 1)}'s pitch link ${turns}
+      one way (lengthen it, say) and remember which way: ${r === 1 ? 'every trial goes the same way, and the answers come in that sense' : 'the same way as before'}.
+      Leave the other links alone. Then Start reading and hover as before.</p>` + start('Start reading');
+  } else if (r === n + 1) {
+    step = trk.result ? `<p><b>${n + 2}. Make the changes.</b> Power down, put blade ${B(n - 1)}'s link back where it was, then
+      move each link from where it was at the start (+ is the way the trials went):</p>` + resHtml + start('Start check reading') :
+      `<p class="err">The trials hardly changed the reading, so there's nothing to work from. Start again with a bigger trial change.</p>`;
+  } else {
+    const before = trk.runs[0].along, now = trk.runs[r - 1].along;
+    step = `<p><b>Done.</b> Track ${mg(now)} mg, from ${mg(before)} mg (expected about ${mg(trk.result.after)}).
+      ${now > 0.5 * before ? 'Less of a drop than hoped: check you moved the right links the right way, or hover the same as before and check again.' :
+        'To go further, start again from here: the next round starts from the links as they are now.'}</p>
+      <div class="row"><button id="bTrkAgain">Check again</button><button class="primary" id="bTrkNext">Start again from here</button></div>`;
+  }
+  if (drawTrack.step !== step) { $('trkStep').innerHTML = step; drawTrack.step = step; } // as in drawBalance
+  $('trkResult').innerHTML = r > n + 1 ? resHtml : '';
+
+  const go = $('bTrkGo'), cancel = $('bTrkCancel'), again = $('bTrkAgain'), next = $('bTrkNext');
+  if (go) go.onclick = trkStart;
+  if (cancel) cancel.onclick = () => { trkMeas = null; drawTrack(); };
+  if (again) again.onclick = () => { trk.runs.pop(); trkSave(); trkStart(); };
+  if (next) next.onclick = () => {
+    if (trk.result) trk.demoBase = trk.demoBase.map((b, i) => b + (trk.result.rounded[i] || 0));
+    trkNew(true);
+  };
+  trackLive(latest);
+}
+
+$('bTrkRestart').onclick = () => {
+  const p = activeProfile();
+  if (p) $('trkN').value = p.main_blades;
+  trkNew();
+};
+for (const id of ['trkN', 'trkT', 'trkSecs']) $(id).onchange = () => { if (!trk.runs.length) trkNew(); };
+
+// ---- Rotor: balancing the head on the bench jig (balancer.js has the arithmetic; docs/balancer-jig.md) ----
+// A reading as it is, one with a trial weight on blade A (skipped once the stand is calibrated), then the weights,
+// then a check. Readings come from the board's BALANCE packets: the 1/rev against the jig's once-per-rev mark.
+
+let bal = null, balMeas = null, balLast = null, balLastAt = 0;
+try { bal = JSON.parse(localStorage.getItem('balanceSession') || 'null'); } catch (e) {}
+const balSave = () => { try { localStorage.setItem('balanceSession', JSON.stringify(bal)); } catch (e) {} };
+const BA = Balancer;
+
+function balNew(keep) {
+  const n = Math.max(2, Math.min(6, Math.round(+$('balN').value) || 2));
+  const old = keep && bal;
+  bal = { n, bladeR: +$('balR').value || 100, hubR: +$('balHubR').value || 30, trialG: +$('balTrial').value || 1,
+    secs: +$('balSecs').value, g: old ? old.g : null, axis: old ? old.axis : null, runs: [], result: null,
+    demoW: old ? old.demoW : [] };
+  bal.places = BA.defaultPlaces(bal.n, bal.bladeR, bal.hubR);
+  bal.calibrated = !!bal.g;
+  balMeas = null;
+  balSave();
+  drawBalance();
+}
+
+// The weights on the head for reading r (for the demo's pretend jig): those added in earlier rounds, the trial,
+// then the answer's.
+function balWeights(r) {
+  const w = bal.demoW.slice();
+  const trialRun = !bal.calibrated && r === 1;
+  if (trialRun) w.push({ g: bal.trialG, r: bal.bladeR, deg: 0 });
+  if (r === balAnswerAt() && bal.result) bal.result.add.forEach(a => w.push({ g: a.grams, r: bal.places[a.i].r, deg: bal.places[a.i].deg }));
+  return w;
+}
+const balAnswerAt = () => (bal.calibrated ? 1 : 2); // the reading after which the answer is known
+const balLabel = r => r === 0 ? 'As it is' : !bal.calibrated && r === 1 ? 'Trial weight on blade A' : 'Check';
+const gText = g => g >= 10 ? g.toFixed(1) : g.toFixed(2);
+
+function onBalance(o) {
+  balLast = o; balLastAt = performance.now();
+  if (balMeas && bal) {
+    if (bal.axis === null) { // the axis that moves most, kept for the whole session
+      const m = o.v.map(v => Math.hypot(v[0], v[1]));
+      bal.axis = m.indexOf(Math.max(...m));
+    }
+    balMeas.s.push(o);
+    const secs = balMeas.s.reduce((t, x) => t + x.revs / (x.rpm / 60), 0);
+    if (secs >= bal.secs) return balFinish();
+  }
+  if ($('rotor').classList.contains('on')) balanceLive();
+}
+
+function balStart() {
+  try { audio = audio || new AudioContext(); audio.resume(); } catch (e) {}
+  if (link && link.demo) link.demo.setJig(balWeights(bal.runs.length));
+  balMeas = { s: [] };
+  drawBalance();
+}
+
+function balFinish() {
+  const s = balMeas.s, revs = s.reduce((t, x) => t + x.revs, 0), a = bal.axis;
+  balMeas = null;
+  const v = [0, 1].map(k => s.reduce((t, x) => t + x.v[a][k] * x.revs, 0) / revs);
+  const run = { w: BA.fromReading(v), rpm: s.reduce((t, x) => t + x.rpm * x.revs, 0) / revs, revs,
+    se: s.reduce((t, x) => t + x.spread * x.revs, 0) / revs / Math.sqrt(3 * revs) };
+  bal.runs.push(run);
+  const r = bal.runs.length;
+  if (r === balAnswerAt()) {
+    let u0 = null;
+    if (bal.calibrated) u0 = BA.imbalance(bal.runs[0].w, bal.g);
+    else {
+      const cal = BA.calibrate(bal.runs[0].w, bal.runs[1].w, BA.weight(bal.trialG, bal.bladeR, 0));
+      if (cal) { bal.g = cal.g; u0 = cal.u0; }
+    }
+    if (u0) {
+      const fix = BA.sub([0, 0], u0);
+      bal.result = { u0, fix, add: BA.split(fix, bal.places) };
+    }
+  }
+  balSave();
+  beep();
+  drawBalance();
+}
+
+function balanceLive() {
+  const fresh = balLast && performance.now() - balLastAt < 3000;
+  const a = bal && bal.axis !== null ? bal.axis : balLast ? [0, 1, 2].reduce((b, i) => Math.hypot(...balLast.v[i]) > Math.hypot(...balLast.v[b]) ? i : b, 0) : 0;
+  $('balLive').textContent = fresh ? `Jig turning at ${Math.round(balLast.rpm)} rpm · 1/rev ${(Math.hypot(...balLast.v[a]) * 1000).toFixed(1)} mg on the ${'xyz'[a]} axis` :
+    link && link.demo ? (balMeas ? 'Spinning up the pretend jig…' : 'In the demo, Start reading spins up a pretend jig.') :
+    'No once-per-rev marks coming in: spin the jig up, with the Hall sensor on the RPM input (A02).';
+  const pr = $('balProg');
+  if (pr && balMeas) {
+    const secs = balMeas.s.reduce((t, x) => t + x.revs / (x.rpm / 60), 0);
+    pr.textContent = fresh ? `Reading: ${Math.floor(secs)} of ${bal.secs} s` : 'Waiting for the jig to turn…';
+  }
+}
+
+function drawBalance() {
+  if (!bal) balNew();
+  const busy = bal.runs.length > 0 || !!balMeas;
+  for (const id of ['balN', 'balR', 'balHubR', 'balTrial', 'balSecs']) $(id).disabled = busy;
+  $('balN').value = bal.n; $('balR').value = bal.bladeR; $('balHubR').value = bal.hubR; $('balTrial').value = bal.trialG; $('balSecs').value = bal.secs;
+  $('balHubL').style.display = bal.n === 2 ? '' : 'none';
+  const r = bal.runs.length, at = balAnswerAt(), res = bal.result;
+  $('balRuns').innerHTML = bal.runs.map((x, i) => `<tr><td>${balLabel(i)}</td><td class="n">${Math.round(x.rpm)}</td>
+    <td class="n">${(BA.abs(x.w) * 1000).toFixed(1)} ± ${(x.se * 1000).toFixed(1)}</td><td class="n">${Math.round(BA.angle(x.w))}°</td></tr>`).join('') ||
+    `<tr><td colspan="4" class="note">Readings appear here.</td></tr>`;
+  const start = label => balMeas ? `<div class="row"><button id="bBalCancel">Cancel reading</button><span class="note" id="balProg">Waiting for the jig to turn…</span></div>` :
+    `<div class="row"><button class="primary" id="bBalGo">${label}</button></div>`;
+  const answer = !res ? '' : !res.add ? `<p class="err">The weight belongs at ${Math.round(BA.angle(res.fix))}°, where no two places surround it: add a place there.</p>` :
+    `<table><thead><tr><th>Place</th><th class="n">Add</th><th class="n">At radius</th></tr></thead><tbody>` +
+    res.add.map(x => `<tr><td>${bal.places[x.i].name} (${Math.round(bal.places[x.i].deg)}°)</td><td class="n"><b>${gText(x.grams)} g</b></td><td class="n">${bal.places[x.i].r} mm</td></tr>`).join('') +
+    `</tbody></table><p class="note">The same as ${gText(BA.abs(res.fix) / bal.bladeR)} g at ${bal.bladeR} mm, ${Math.round(BA.angle(res.fix))}° from blade A
+      the way the head turns. The head was ${Math.round(BA.abs(res.u0))} g·mm out.</p>`;
+  let step;
+  if (r === 0)
+    step = `<p><b>1. As it is.</b> ${bal.calibrated ? 'The stand is calibrated from the last round, so this reading gives the answer. ' : ''}Mark blade A
+      (any blade; the others follow the way the head turns). Spin the jig up to its usual speed, then Start reading. It
+      reads ${bal.secs} s and beeps.</p>` + start('Start reading');
+  else if (r < at)
+    step = `<p><b>2. Trial weight.</b> Stop the jig. Put ${gText(bal.trialG)} g on blade A at ${bal.bladeR} mm from the shaft (tape
+      is fine), spin up to the same speed, then Start reading.</p>` + start('Start reading');
+  else if (r === at)
+    step = res ? `<p><b>${at + 1}. Add the weights.</b> Stop the jig.${bal.calibrated ? '' : ' Take the trial weight off.'} Then add:</p>` + answer + start('Start check reading') :
+      `<p class="err">The trial weight hardly changed the reading, so there's nothing to work from. Start again with a heavier trial weight.</p>`;
+  else {
+    const before = BA.abs(bal.runs[0].w), now = BA.abs(bal.runs[r - 1].w);
+    step = `<p><b>Done.</b> 1/rev ${(now * 1000).toFixed(1)} mg, from ${(before * 1000).toFixed(1)} mg (${Math.round(100 * now / before)}% left).
+      ${now > 0.3 * before ? 'More left than expected: check the weights went on at the right places, and that the speed matched.' :
+        'Start again from here to take out what\'s left: the stand stays calibrated, so it takes one reading.'}</p>
+      <div class="row"><button id="bBalAgain">Check again</button><button class="primary" id="bBalNext">Start again from here</button></div>`;
+  }
+  // Only when it changed: a change event (leaving a field) redraws, and replacing the button under the click that
+  // caused it would lose that click.
+  if (drawBalance.step !== step) { $('balStep').innerHTML = step; drawBalance.step = step; }
+  $('balResult').innerHTML = r > at ? answer : '';
+  const go = $('bBalGo'), cancel = $('bBalCancel'), again = $('bBalAgain'), next = $('bBalNext');
+  if (go) go.onclick = balStart;
+  if (cancel) cancel.onclick = () => { balMeas = null; if (link && link.demo) link.demo.setJig(null); drawBalance(); };
+  if (again) again.onclick = () => { bal.runs.pop(); balSave(); balStart(); };
+  if (next) next.onclick = () => {
+    if (res && res.add) bal.demoW = balWeights(at); // the demo's head keeps what was added
+    balNew(true);
+  };
+  balanceLive();
+}
+
+$('bBalRestart').onclick = () => { bal = null; const p = activeProfile(); if (p) $('balN').value = p.main_blades; balNew(); };
+for (const id of ['balN', 'balR', 'balHubR', 'balTrial', 'balSecs']) $(id).onchange = () => { if (!bal.runs.length) balNew(true); };
+
+// ---- Wiring ----
+
+$('tabs').onclick = e => {
+  const t = e.target.dataset.tab;
+  if (!t) return;
+  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === t);
+  for (const s of document.querySelectorAll('main > section')) s.classList.toggle('on', s.id === t);
+  if (t === 'live') drawLive();
+  if (t === 'waterfall') { wf.draw(); wfSlider(); }
+  if (t === 'flights') drawTrend();
+  if (t === 'rotor') { drawTrack(); drawBalance(); }
+};
+$('bConnect').onclick = () => connect(false);
+$('bRadio').onclick = () => connect(false, true);
+$('bDemo').onclick = () => connect(true);
+$('bRadioDemo').onclick = () => connect(true, true);
+try { $('marks').checked = localStorage.getItem('bandMarkers') !== 'off'; } catch (e) {}
+$('marks').onchange = () => {
+  try { localStorage.setItem('bandMarkers', $('marks').checked ? 'on' : 'off'); } catch (e) {}
+  drawLive();
+};
+// USB only: ask for exactly what the radio would carry, so the radio's view can be checked on the bench.
+$('radioPreview').onchange = () => run(async () => {
+  spec8 = null;
+  await link.command(T.STREAM, Uint8Array.of($('radioPreview').checked ? P.STREAM.RADIO : STREAM_USB));
+});
+setInterval(radioLine, 200);
+
+// ---- Reconnecting by itself ----
+// Chrome remembers the ports this page was given. The page notes which one is the analyzer and which the radio (by
+// their USB ids), and opens it with no picker: on start, and whenever it's plugged in again (a board restart, a
+// flash, a loose cable). Disconnect stops this until the next Connect, so the port can be left free for flashing.
+let autoPaused = false;
+const portKey = radio => radio ? 'portRadio' : 'portUsb';
+const portId = port => { const i = port.getInfo(); return i.usbVendorId ? `${i.usbVendorId}:${i.usbProductId}` : ''; };
+function rememberPort(port, radio) {
+  const id = portId(port);
+  if (!id) return;
+  try {
+    localStorage.setItem(portKey(radio), id);
+    // One device can't be both: forget it under the other role.
+    if (localStorage.getItem(portKey(!radio)) === id) localStorage.removeItem(portKey(!radio));
+  } catch (e) {}
+}
+function roleOf(port) {
+  const id = portId(port);
+  try {
+    if (id && localStorage.getItem('portUsb') === id) return 'usb';
+    if (id && localStorage.getItem('portRadio') === id) return 'radio';
+  } catch (e) {}
+  return null;
+}
+async function autoConnect() {
+  if (link || autoPaused || !$('autoConn').checked) return;
+  const ports = [];
+  if ('serial' in navigator) ports.push(...await navigator.serial.getPorts());
+  if (radioOverWebUsb()) ports.push(...await Cp210x.getPorts());
+  // The analyzer first: over USB it does everything the radio does and more.
+  const port = ports.find(p => roleOf(p) === 'usb') || ports.find(p => roleOf(p) === 'radio');
+  if (port) await connect(false, roleOf(port) === 'radio', port);
+}
+try { $('autoConn').checked = localStorage.getItem('autoConn') !== '0'; } catch (e) {}
+$('autoConn').onchange = () => {
+  try { localStorage.setItem('autoConn', $('autoConn').checked ? '1' : '0'); } catch (e) {}
+  if ($('autoConn').checked) { autoPaused = false; autoConnect(); }
+};
+// Served from the web (the phone): keep a copy of the page for the field (sw.js). A file:// page can't, and needn't.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (had) toast('A newer version of the page is stored: close and reopen it to use it.');
+  });
+}
+
+// A board just plugged in or restarted can take a moment before its port opens.
+if ('serial' in navigator) navigator.serial.addEventListener('connect', () => setTimeout(autoConnect, 800));
+if (radioOverWebUsb()) navigator.usb.addEventListener('connect', () => setTimeout(autoConnect, 800));
+setTimeout(autoConnect, 300);
+
+// ---- Waterfall ----
+
+const wf = new Waterfall($('wfc'));
+$('wfRamp').style.background = Waterfall.rampCss;
+let wfPlaying = false;
+wf.onView = v => { for (const [id, k] of [['wv3d', '3d'], ['wvTop', 'top'], ['wvFront', 'front']]) $(id).classList.toggle('on', k === v); };
+$('wv3d').onclick = () => wf.setView('3d');
+$('wvTop').onclick = () => wf.setView('top');
+$('wvFront').onclick = () => wf.setView('front');
+$('wfSpan').onchange = () => { wf.span = +$('wfSpan').value; wf.draw(); };
+function wfFloor() {
+  const g = +$('wfFloor').value;
+  $('wfFloorTxt').textContent = $('wfFloor').selectedOptions[0].textContent.replace(/ \(.*\)/, '');
+  try { localStorage.setItem('wfFloor', $('wfFloor').value); } catch (e) {}
+  wf.setFloor(g);
+}
+try { const v = localStorage.getItem('wfFloor'); if (v && [...$('wfFloor').options].some(o => o.value === v)) $('wfFloor').value = v; } catch (e) {}
+$('wfFloor').onchange = wfFloor;
+wfFloor();
+// The display toggles, each remembered in the page.
+for (const [id, key, apply] of [
+  ['wfBands', 'wfBands', v => { wf.bandsOnly = v; wf.draw(); }],
+  ['wfBase', 'wfBase', v => { wf.showBase = v; wf.draw(); }],
+  ['wfLevel', 'wfLevel', v => { wf.levelCols = v; wf.draw(); }],
+  ['wfOrders', 'wfOrders', v => { wf.orders = v; wf.draw(); }],
+  ['baseLine', 'specBase', () => drawLive()],
+  ['levelCol', 'specLevel', () => drawLive()],
+]) {
+  try { $(id).checked = localStorage.getItem(key) === '1'; } catch (e) {}
+  wf.bandsOnly = $('wfBands').checked; wf.showBase = $('wfBase').checked; wf.levelCols = $('wfLevel').checked; wf.orders = $('wfOrders').checked;
+  $(id).onchange = () => {
+    try { localStorage.setItem(key, $(id).checked ? '1' : '0'); } catch (e) {}
+    apply($(id).checked);
+  };
+}
+
+// The slider runs over everything recorded; at its right end (live only) the view follows the newest row.
+function wfSlider() {
+  const [a, b] = wf.range(), pos = $('wfPos');
+  pos.min = a; pos.max = b;
+  if (wf.end === null) pos.value = b;
+  const at = wf.end === null ? null : wf.end;
+  $('wfPosTxt').textContent = at === null ? (wf.rows.length ? 'live' : '') :
+    `${Waterfall.fmtTime(at - a)} of ${Waterfall.fmtTime(b - a)}`;
+}
+$('wfPos').oninput = () => {
+  const v = +$('wfPos').value;
+  wf.end = !wf.replay && v >= +$('wfPos').max - 0.3 ? null : v;
+  wf.draw(); wfSlider();
+};
+$('wfPlay').onclick = () => {
+  if (!wfPlaying && wf.end !== null && wf.end >= wf.range()[1]) wf.end = wf.range()[0];
+  wfPlaying = !wfPlaying;
+  $('wfPlay').textContent = wfPlaying ? 'Pause' : 'Play';
+};
+setInterval(() => {
+  if (wfPlaying && wf.replay) {
+    wf.end = Math.min(wf.range()[1], (wf.end ?? wf.range()[0]) + 0.25);
+    if (wf.end >= wf.range()[1]) { wfPlaying = false; $('wfPlay').textContent = 'Play'; }
+    wf.dirty = true;
+  }
+  if (wf.dirty && document.querySelector('#waterfall.on')) { wf.draw(); wfSlider(); }
+}, 250);
+
+$('wfSave').onclick = () => {
+  if (!wf.rows.length) return toast('Nothing recorded yet.');
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const name = `vibration-waterfall-${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.json`;
+  const prof = activeProfile();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([wf.save(prof ? prof.name : status ? `profile #${status.active_id}` : '')], { type: 'application/json' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast(`Saved ${name}.`);
+};
+$('wfOpen').onclick = () => $('wfFile').click();
+function openRecording(text, name) {
+  const d = wf.load(text);
+  const [a, b] = wf.range();
+  $('wfNote').textContent = `playing back ${name}` + (d.note ? ` (${d.note})` : '') + `, ${Waterfall.fmtTime(b - a)} long`;
+  $('wfPlay').hidden = false; $('wfLive').hidden = false;
+  wfPlaying = false; $('wfPlay').textContent = 'Play';
+  wf.draw(); wfSlider();
+}
+$('wfFile').onchange = async () => {
+  const f = $('wfFile').files[0];
+  $('wfFile').value = '';
+  if (!f) return;
+  try { openRecording(await f.text(), f.name); } catch (e) { toast(e.message); }
+};
+
+// ---- Recording flights to a folder ----
+const rec = new Recorder();
+// Like run, but needs no analyzer; a closed folder picker isn't an error.
+async function tryIt(fn) {
+  try { await fn(); } catch (e) { if (e.name !== 'AbortError') toast(e.message); }
+}
+wf.onRow = r => {
+  const p = activeProfile();
+  rec.row(r, { thr: wf.thr, note: p ? p.name : status && status.active_id ? `profile ${status.active_id}` : '' });
+};
+rec.onSaved = name => { toast(`Flight recorded: ${name}`); recList(); };
+rec.onError = msg => toast(msg);
+rec.onWrite = () => recList();
+rec.onChange = () => {
+  $('recChoose').hidden = !rec.supported;
+  $('recOn').disabled = !rec.supported;
+  $('recAllow').hidden = !(rec.dir && rec.perm !== 'granted');
+  $('recState').textContent = !rec.supported ? 'needs Chrome or Edge' : !rec.dir ? 'no folder chosen' :
+    `${rec.dir.name}` + (rec.perm !== 'granted' ? ': Chrome needs your OK to write here' :
+      !rec.enabled ? '' : rec.recording() ? ' · recording this flight' : ' · waiting for a rotor');
+};
+async function recList() {
+  const sel = $('recList'), keep = sel.value;
+  let names = [];
+  try { names = await rec.list(); } catch (e) {}
+  sel.innerHTML = '<option value="">' + (names.length ? `${names.length} in the folder` : '–') + '</option>' +
+    names.map(n => `<option>${n.replace(/[<&]/g, '')}</option>`).join('');
+  if (names.includes(keep)) sel.value = keep;
+}
+try { rec.enabled = $('recOn').checked = localStorage.getItem('recOn') === '1'; } catch (e) {}
+$('recOn').onchange = async () => {
+  rec.enabled = $('recOn').checked;
+  try { localStorage.setItem('recOn', rec.enabled ? '1' : '0'); } catch (e) {}
+  if (rec.enabled && !rec.dir) await tryIt(() => rec.choose());
+  if (!rec.dir) rec.enabled = $('recOn').checked = false;
+  if (!rec.enabled && rec.recording()) rec.finish();
+  rec.changed(); recList();
+};
+$('recChoose').onclick = () => tryIt(async () => { await rec.choose(); recList(); });
+$('recAllow').onclick = () => tryIt(async () => { await rec.allow(); recList(); });
+$('recList').onchange = () => tryIt(async () => {
+  const name = $('recList').value;
+  if (name) openRecording(await rec.read(name), name);
+});
+rec.restore().then(recList);
+$('wfLive').onclick = () => {
+  wf.toLive(); wfPlaying = false;
+  $('wfNote').textContent = ''; $('wfPlay').hidden = true; $('wfLive').hidden = true;
+  wf.draw(); wfSlider();
+};
+$('bClose').onclick = () => { autoPaused = true; if (link) link.close(); };
+$('bFreeze').onclick = () => { frozen = !frozen; $('bFreeze').textContent = frozen ? 'Resume' : 'Freeze'; };
+$('logScale').onchange = drawLive;
+$('bHoldReset').onclick = resetHold;
+try { $('orderAxis').checked = localStorage.getItem('orderAxis') === '1'; } catch (e) {}
+$('orderAxis').onchange = () => { try { localStorage.setItem('orderAxis', $('orderAxis').checked ? '1' : '0'); } catch (e) {} drawLive(); };
+try { $('holdOn').checked = localStorage.getItem('holdOn') === '1'; } catch (e) {}
+$('holdOn').onchange = () => { try { localStorage.setItem('holdOn', $('holdOn').checked ? '1' : '0'); } catch (e) {} drawLive(); };
+$('ed').oninput = e => {
+  if (e.target.id === 'mainTeeth' || e.target.name === 'pinion_teeth') {
+    const m = +$('mainTeeth').value, pin = +$('ed').pinion_teeth.value;
+    if (m > 0 && pin > 0) $('ed').motor_ratio.value = +(m / pin).toFixed(4);
+  }
+  check();
+};
+$('bNew').onclick = () => {
+  const p = P.defaultProfile();
+  for (p.id = 1; profiles.some(x => x.id === p.id); p.id++);
+  edit(p);
+};
+$('bReload').onclick = () => run(loadProfiles);
+$('bSave').onclick = () => run(async () => {
+  const p = readForm();
+  const r = await link.command(T.PUT_PROFILE, P.encodeProfile(p));
+  const c = r.packets.find(x => x.type === T.CHECK);
+  if (c) renderCheck(P.decodeCheck(c.payload), p);
+  if (result(r, 'Saved.')) { editing = p; await loadProfiles(); await refreshStatus(); }
+});
+$('bActivate').onclick = () => run(async () => {
+  const r = await link.command(T.SELECT_PROFILE, Uint8Array.of(readForm().id));
+  if (result(r, 'Active. The analyzer restarted on it.')) { await refreshStatus(); renderProfileList(); }
+});
+$('bDelete').onclick = () => run(async () => {
+  const p = readForm();
+  if (!confirm(`Delete "${p.name}" from the analyzer?`)) return;
+  if (result(await link.command(T.DELETE_PROFILE, Uint8Array.of(p.id)), 'Deleted.')) { editing = null; await loadProfiles(); }
+});
+$('bClearBase').onclick = () => run(async () => {
+  const p = readForm();
+  if (!confirm(`Clear the baseline of "${p.name}"? Alerts stop until a new one is set.`)) return;
+  if (result(await link.command(T.CLEAR_BASELINE, Uint8Array.of(p.id)), 'Baseline cleared.')) await loadProfiles();
+});
+$('bFlights').onclick = () => run(loadFlights);
+$('flightRows').onclick = e => {
+  const d = e.target.dataset;
+  if (d.base || d.add) run(() => buildBaseline(+(d.base || d.add), !!d.add));
+  if (d.spool) run(() => spoolView(+d.spool));
+  if (d.csv) run(() => downloadCsv(+d.csv));
+};
+$('bClearFlights').onclick = () => run(async () => {
+  if (!confirm(`Clear all ${flights.length} flights from the analyzer? Profiles and baselines are kept. This can't be undone.`)) return;
+  if (result(await link.command(T.CLEAR_FLIGHTS), 'Flight log cleared.')) { $('spoolCard').hidden = true; await loadFlights(); await refreshStatus(); }
+});
+$('bDfu').onclick = () => run(async () => {
+  if (!confirm('Restart the analyzer into its USB bootloader?')) return;
+  result(await link.command(T.REBOOT_DFU), 'Restarting into the bootloader.');
+});
+window.onresize = () => {
+  drawLive();
+  if (document.querySelector('#waterfall.on')) wf.draw();
+  if (document.querySelector('#flights.on')) drawTrend();
+};
+setInterval(() => { if (link && document.querySelector('#device.on')) refreshStatus().catch(() => {}); }, 2000);
+edit(P.defaultProfile());
+</script>
+</body>
+</html>

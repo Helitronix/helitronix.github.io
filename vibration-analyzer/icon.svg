@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- The Mac app's icon (tools/mac/make-app.sh), full-bleed and drawn at 80% so Android's round mask keeps it all. -->
+  <rect width="1024" height="1024" fill="#1a1e24"/>
+  <g transform="translate(512 512) scale(0.8) translate(-512 -490)">
+    <path d="M150 760 L260 740 L300 420 L340 735 L470 730 L520 560 L570 728 L640 724 L700 250 L760 722 L874 715"
+          fill="none" stroke="#e6e9ee" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="300" cy="420" r="38" fill="#60a5fa"/>
+    <circle cx="520" cy="560" r="38" fill="#fbbf24"/>
+    <circle cx="700" cy="250" r="38" fill="#a78bfa"/>
+  </g>
+</svg>
