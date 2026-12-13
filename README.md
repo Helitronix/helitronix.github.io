@@ -6,6 +6,7 @@ Public web pages for Helitronix apps, served by GitHub Pages at https://helitron
   Play Games links to it).
 - `buggyblaster/privacy.html`: Buggy Blaster's privacy policy (the App Store and TestFlight link to it).
   Its source is `docs/privacy.html` in the private Buggy Blaster repo; copy it here after changing it.
+- `buggyblaster/terms.html`: Buggy Blaster's terms of service (Google Play links to it).
 - `vibration-analyzer/`: the Vibration Analyzer's live view for a phone (Chrome on Android, the telemetry radio over USB).
   Its source is `tools/bench/` in the private heli-vibration-analyzer repo; `tools/bench/publish-page.sh` there
   copies it here.
