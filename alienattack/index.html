@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alien Attack</title>
+<meta name="description" content="Alien Attack: an arcade game about marching aliens, shields and a passing saucer.">
+<link rel="icon" href="icon.png">
+<style>
+	:root { --bg: #ffffff; --text: #1d1d1f; --muted: #5f6368; --accent: #0b7a2a; --rule: #e3e3e3; }
+	@media (prefers-color-scheme: dark) {
+		:root { --bg: #111214; --text: #ececec; --muted: #a0a4a8; --accent: #4be36f; --rule: #2c2e33; }
+	}
+	body { margin: 0; background: var(--bg); color: var(--text);
+		font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+	main { max-width: 760px; margin: 0 auto; padding: 40px 16px 64px; }
+	header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+	header img { width: 72px; height: 72px; border-radius: 16px; }
+	h1 { font-size: 34px; line-height: 1.2; margin: 0; color: var(--accent); }
+	.tag { color: var(--muted); margin: 2px 0 0; }
+	.shot { display: block; width: 100%; height: auto; border-radius: 10px; margin: 0 0 24px; }
+	h2 { font-size: 19px; margin: 28px 0 6px; }
+	p { margin: 0 0 12px; }
+	a { color: var(--accent); }
+	footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+	<header>
+		<img src="icon.png" alt="">
+		<div>
+			<h1>Alien Attack</h1>
+			<p class="tag">An arcade game by Joel Rosenzweig</p>
+		</div>
+	</header>
+
+	<img class="shot" src="feature.png" width="1024" height="500" alt="Alien Attack: two rings of pixel-art aliens on either side of the title, with a green ship below firing at a saucer.">
+
+	<p>Hold off wave after wave of marching aliens. Dodge their bombs, shelter behind your shields, and catch the saucer as it flies past. The aliens come in seven formations, then again with rows that march off one side of the screen and back on the other.</p>
+	<p>Alien Attack first came out for the iPhone in 2008. Version 2.0 is rebuilt for today's iPhones and iPads, and is coming to Android. Everyone plays the same game, so there is one world high-score table.</p>
+
+	<h2>How to play</h2>
+	<p>Tap the screen to start. Tilt your device left or right to move your ship, and tap anywhere to fire. You have three ships. Don't let the aliens reach the ground.</p>
+
+	<h2>Help</h2>
+	<p><b>My ship drifts to one side.</b> Hold the device level from left to right; the ship follows the tilt.</p>
+	<p><b>My score isn't in the world table.</b> World scores need Game Center (iPhone and iPad) or Google Play Games (Android). Sign in from your device's settings, then play a game. Without them, your scores are kept on your device.</p>
+	<p>For anything else, write to <a href="mailto:joel@helitronix.com">joel@helitronix.com</a>.</p>
+
+	<h2>Privacy and terms</h2>
+	<p>No ads, no tracking and no in-app purchases. See the <a href="privacy.html">privacy policy</a> and the <a href="terms.html">terms of service</a>.</p>
+
+	<footer>Alien Attack © 2008–2026 Joel Rosenzweig</footer>
+</main>
+</body>
+</html>
