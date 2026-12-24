@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Buggy Blaster</title>
-<meta name="description" content="Buggy Blaster: an arcade game about a moon buggy, boulders, mines and UFOs.">
+<meta name="description" content="Buggy Blaster: an arcade game about a buggy, boulders, mines and UFOs. How to play, controls, settings and help.">
 <link rel="icon" href="icon.png">
 <style>
-	:root { --bg: #ffffff; --text: #1d1d1f; --muted: #5f6368; --accent: #e8590c; --rule: #e3e3e3; }
+	:root { color-scheme: light dark; --bg: #ffffff; --text: #1d1d1f; --muted: #5f6368; --accent: #c2470a; --rule: #e3e3e3; }
 	@media (prefers-color-scheme: dark) {
 		:root { --bg: #111214; --text: #ececec; --muted: #a0a4a8; --accent: #ffa94d; --rule: #2c2e33; }
 	}
@@ -19,7 +19,14 @@
 	h1 { font-size: 34px; line-height: 1.2; margin: 0; color: var(--accent); }
 	.tag { color: var(--muted); margin: 2px 0 0; }
 	.shot { display: block; width: 100%; height: auto; border-radius: 10px; margin: 0 0 24px; }
-	h2 { font-size: 19px; margin: 28px 0 6px; }
+	.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0 0; }
+	figure { margin: 0; }
+	figure img { display: block; width: 100%; height: auto; border-radius: 8px; }
+	figcaption { color: var(--muted); font-size: 14px; line-height: 1.4; margin-top: 6px; }
+	ul { margin: 0 0 12px; padding-left: 22px; }
+	li { margin: 0 0 6px; }
+	@media (max-width: 520px) { .shots { grid-template-columns: 1fr; } }
+	h2 { font-size: 21px; margin: 32px 0 6px; }
 	p { margin: 0 0 12px; }
 	a { color: var(--accent); }
 	footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 15px; }
@@ -35,16 +42,65 @@
 		</div>
 	</header>
 
-	<img class="shot" src="screenshot.jpg" width="1600" height="736" alt="Buggy Blaster: a green moon buggy drives over mines past a teal city and purple mountains, with a buggy and a UFO on the side panels.">
+	<img class="shot" src="screenshot.jpg" width="1600" height="736" alt="Buggy Blaster: a green buggy drives over mines past a teal city and purple mountains, with a buggy and a UFO on the side panels.">
 
-	<p>Drive your buggy across the land, jump the craters and boulders, and blast the mines and UFOs before they get you. Eleven levels, each with its own scenery, and three difficulties.</p>
-	<p>Buggy Blaster first came out for the iPhone in 2009. A new version for iPhone, Android and Mac is being tested now, with sharper art, wide-screen side panels and world high-score tables.</p>
+	<p>Drive your buggy across the land, jump the craters and mines, and blast the rocks, tanks and UFOs before they get you. There are eleven levels, with scenery that changes as you go, and three difficulties.</p>
+	<p>Buggy Blaster first came out for the iPhone in 2009. Version 2.0 is rebuilt for today's iPhones, iPads, Macs and Android phones, and is being tested now.</p>
 
-	<h2>Privacy</h2>
-	<p>Buggy Blaster collects no personal information. See the <a href="privacy.html">privacy policy</a>.</p>
+	<div class="shots">
+		<figure><img src="city.webp" width="1040" height="479" alt="The buggy drives past a purple city while a UFO flies overhead."><figcaption>City skylines come and go</figcaption></figure>
+		<figure><img src="lava.webp" width="1040" height="479" alt="The buggy drives beside a lake of lava below pink mountains, with explosions and a tank ahead."><figcaption>A lake of lava, a tank and two UFOs</figcaption></figure>
+		<figure><img src="hill.webp" width="1040" height="479" alt="The buggy climbs a slope as a boulder rolls down towards it."><figcaption>The Hill Climb, Level 5</figcaption></figure>
+		<figure><img src="buttons.webp" width="1040" height="479" alt="The game between two side panels with big red Fire and green Jump buttons."><figcaption>Side panels with Fire and Jump buttons</figcaption></figure>
+	</div>
+
+	<h2>How to play</h2>
+	<p>Reach the finish line of each level. Jump the craters and mines, and shoot the rocks, tanks, bombs and UFOs. The faster you go, the farther you jump. Finish sooner than the average time and you earn a bonus.</p>
+	<p>You start with seven lives, and every 10,000 points earns another, up to nine. Once you have reached a level, you can start your next game there.</p>
+
+	<h2>Controls</h2>
+	<ul>
+		<li><b>Drive:</b> tilt your device left or right to move and change speed.</li>
+		<li><b>Fire and jump:</b> tap the left side of the screen to fire and the right side to jump. Settings can swap them.</li>
+		<li><b>Pause:</b> tap the pause sign at the top of the screen.</li>
+		<li><b>Game controller:</b> PlayStation, Xbox and other controllers work. The stick or d-pad drives, A or Cross jumps, and B or X (Circle or Square) fires. L1 and L2 fire, and R1 and R2 jump.</li>
+		<li><b>Mac keyboard:</b> the left and right arrows drive, Space fires, the up arrow jumps and Esc pauses.</li>
+		<li><b>iPhone as a controller:</b> with both on the same Wi-Fi, tap the small computer icon on the iPhone to drive the Mac game by tilting the phone.</li>
+	</ul>
+
+	<h2>Settings</h2>
+	<ul>
+		<li><b>Lives, difficulty and starting level:</b> 3, 5 or 7 lives; Easy, Moderate or Hard.</li>
+		<li><b>Sound, Swap Controls and High Score Table:</b> the table can be Global or Local.</li>
+		<li><b>Tilt:</b> how far you tilt before the buggy moves, and how strongly it answers.</li>
+		<li><b>Side panels:</b> on wide screens, the sides can show scenery, arcade stripes, big Fire and Jump buttons, or nothing.</li>
+		<li><b>Watch autopilot:</b> see below.</li>
+	</ul>
+
+	<h2>Special features</h2>
+	<ul>
+		<li><b>The Hill Climb:</b> a whole level of long climbs, crests and rolling boulders.</li>
+		<li><b>The Professional Driver:</b> turn on Watch autopilot, press Start, and watch it play the whole game. Tap the screen or press fire to stop.</li>
+		<li><b>Redrawn graphics:</b> the 2009 art made sharp for modern screens, with cities, hills and lakes that scroll in as you drive.</li>
+		<li><b>Buggy Blasters Worldwide:</b> a page that adds up the games and hours played by everyone who is signed in.</li>
+	</ul>
+
+	<h2>World high scores</h2>
+	<p>Each difficulty has its own world table, through Game Center on iPhone, iPad and Mac, and Google Play Games on Android. The two services keep separate tables. Enter three initials after a game and choose Submit. Prefer to keep scores to yourself? Choose Cancel, or set the High Score Table to Local.</p>
+
+	<h2 id="help">Help</h2>
+	<p><b>My buggy moves by itself.</b> Hold the device level from left to right. In Settings, a larger dead band means small tilts are ignored.</p>
+	<p><b>I hear no sound.</b> On an iPhone, check the ring/silent switch or Silent Mode first: the game follows it. Then hold two fingers on the title screen for two seconds to open the Sound Check.</p>
+	<p><b>My score isn't in the world table.</b> Sign in to Game Center or Google Play Games from your device's settings, set the High Score Table to Global, and choose Submit after a game. The table shows each player's best score. Without them, your scores are kept on your device.</p>
+
+	<h2>Getting the game</h2>
+	<p>Buggy Blaster is a paid game: you pay once. On iPhone and iPad, version 2.0 will be an update to the 2009 App Store game, free if you already own it. To help test it, write to the address below.</p>
+
+	<h2>Privacy and terms</h2>
+	<p>No ads, no tracking and no in-app purchases. See the <a href="privacy.html">privacy policy</a> and the <a href="terms.html">terms of service</a>.</p>
 
 	<h2>Contact</h2>
-	<p><a href="mailto:joel@helitronix.com">joel@helitronix.com</a></p>
+	<p>Questions and ideas are welcome: <a href="mailto:joel@helitronix.com">joel@helitronix.com</a></p>
 
 	<footer>Buggy Blaster © 2009–2026 Joel Rosenzweig</footer>
 </main>

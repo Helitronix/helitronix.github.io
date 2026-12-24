@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Alien Attack</title>
-<meta name="description" content="Alien Attack: an arcade game about marching aliens, shields and a passing saucer.">
+<meta name="description" content="Alien Attack: an arcade game about marching aliens, shields and a passing saucer. How to play, controls and help.">
 <link rel="icon" href="icon.png">
 <style>
-	:root { --bg: #ffffff; --text: #1d1d1f; --muted: #5f6368; --accent: #0b7a2a; --rule: #e3e3e3; }
+	:root { color-scheme: light dark; --bg: #ffffff; --text: #1d1d1f; --muted: #5f6368; --accent: #0b7a2a; --rule: #e3e3e3; }
 	@media (prefers-color-scheme: dark) {
 		:root { --bg: #111214; --text: #ececec; --muted: #a0a4a8; --accent: #4be36f; --rule: #2c2e33; }
 	}
@@ -19,7 +19,13 @@
 	h1 { font-size: 34px; line-height: 1.2; margin: 0; color: var(--accent); }
 	.tag { color: var(--muted); margin: 2px 0 0; }
 	.shot { display: block; width: 100%; height: auto; border-radius: 10px; margin: 0 0 24px; }
-	h2 { font-size: 19px; margin: 28px 0 6px; }
+	.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0 0; }
+	figure { margin: 0; }
+	figure img { display: block; width: 100%; height: auto; border-radius: 8px; }
+	figcaption { color: var(--muted); font-size: 14px; line-height: 1.4; margin-top: 6px; }
+	ul { margin: 0 0 12px; padding-left: 22px; }
+	li { margin: 0 0 6px; }
+	h2 { font-size: 21px; margin: 32px 0 6px; }
 	p { margin: 0 0 12px; }
 	a { color: var(--accent); }
 	footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 15px; }
@@ -37,19 +43,55 @@
 
 	<img class="shot" src="feature.png" width="1024" height="500" alt="Alien Attack: two rings of pixel-art aliens on either side of the title, with a green ship below firing at a saucer.">
 
-	<p>Hold off wave after wave of marching aliens. Dodge their bombs, shelter behind your shields, and catch the saucer as it flies past. The aliens come in seven formations, then again with rows that march off one side of the screen and back on the other.</p>
-	<p>Alien Attack first came out for the iPhone in 2008. Version 2.0 is rebuilt for today's iPhones and iPads, and is coming to Android. Everyone plays the same game, so there is one world high-score table.</p>
+	<p>Hold off wave after wave of marching aliens. Dodge their bombs, shelter behind your shields, and hit the saucer as it flies past. The aliens come in seven formations, then again with rows that march off one side of the screen and back on the other.</p>
+	<p>Alien Attack first came out for the iPhone in 2008. Version 2.0 is rebuilt for today's iPhones, iPads and Android phones, and is being tested now.</p>
+
+	<div class="shots">
+		<figure><img src="classic.webp" width="880" height="880" alt="Five colored rows of aliens above four green shields and the player's ship."><figcaption>Classic, the first round</figcaption></figure>
+		<figure><img src="rotating.webp" width="880" height="880" alt="A ring of colored aliens around a smaller ring of white ones."><figcaption>The Rotating Ring turns as it marches</figcaption></figure>
+		<figure><img src="diamond.webp" width="880" height="880" alt="Aliens arranged in a wide diamond."><figcaption>Diamond, one of seven formations</figcaption></figure>
+		<figure><img src="wrap.webp" width="880" height="880" alt="Rows of aliens shifted left and right, marching off the sides of the screen."><figcaption>Wrap-around: off one side, back on the other</figcaption></figure>
+	</div>
 
 	<h2>How to play</h2>
-	<p>Tap the screen to start. Tilt your device left or right to move your ship, and tap anywhere to fire. You have three ships. Don't let the aliens reach the ground.</p>
+	<p>Clear every alien to reach the next round. The aliens march from side to side and move down as they go, and the fewer are left, the faster they march. Don't let them reach the ground: that ends the game, however many ships you have.</p>
+	<p>You have three ships and four shields. Shields wear away as they are hit, by the aliens' bombs and by your own shots. Aliens are worth 10, 20 or 30 points, more for the higher rows. The saucer is worth 100, 200 or 300.</p>
 
-	<h2>Help</h2>
+	<h2>Controls</h2>
+	<ul>
+		<li><b>Start:</b> tap the screen.</li>
+		<li><b>Move:</b> tilt your device left or right.</li>
+		<li><b>Fire:</b> tap anywhere on the screen.</li>
+	</ul>
+
+	<h2>Settings</h2>
+	<p>There are none, on purpose. Everyone plays the same game, with three ships and the same rounds in the same order, so every score in the world table was earned the same way.</p>
+
+	<h2>Special features</h2>
+	<ul>
+		<li><b>Seven formations:</b> Classic, Ring, Diamond, Chevron, Checkerboard, Twin Fleets and the Rotating Ring.</li>
+		<li><b>Wrap-around rounds:</b> after the first seven rounds, the formations come back with rows that march off one side and return on the other.</li>
+		<li><b>The march of the arcades:</b> the aliens step one at a time and speed up as you thin them out, as in the arcade games of the 1970s.</li>
+		<li><b>Sharp pixel art:</b> redrawn from the original game, with every pixel kept square on modern screens.</li>
+		<li><b>A show while you wait:</b> leave the title screen running and it plays every kind of round.</li>
+	</ul>
+
+	<h2>World high scores</h2>
+	<p>There is one world table, through Game Center on iPhone and iPad, and Google Play Games on Android. The two services keep separate tables. When a game makes your device's top ten, you enter three initials. If you are signed in, every finished game's score is sent with your latest initials.</p>
+
+	<h2 id="help">Help</h2>
 	<p><b>My ship drifts to one side.</b> Hold the device level from left to right; the ship follows the tilt.</p>
-	<p><b>My score isn't in the world table.</b> World scores need Game Center (iPhone and iPad) or Google Play Games (Android). Sign in from your device's settings, then play a game. Without them, your scores are kept on your device.</p>
-	<p>For anything else, write to <a href="mailto:joel@helitronix.com">joel@helitronix.com</a>.</p>
+	<p><b>I hear no sound.</b> The title screen is silent; sound starts with your game. On an iPhone, check the ring/silent switch or Silent Mode too: the game follows it.</p>
+	<p><b>My score isn't in the world table.</b> Sign in to Game Center or Google Play Games from your device's settings, then play a game. The table shows each player's best score. Without them, your scores are kept on your device.</p>
+
+	<h2>Getting the game</h2>
+	<p>Alien Attack is a paid game: you pay once. On iPhone and iPad, version 2.0 will be an update to the original App Store game, free if you already own it. To help test it, write to the address below.</p>
 
 	<h2>Privacy and terms</h2>
 	<p>No ads, no tracking and no in-app purchases. See the <a href="privacy.html">privacy policy</a> and the <a href="terms.html">terms of service</a>.</p>
+
+	<h2>Contact</h2>
+	<p>Questions and ideas are welcome: <a href="mailto:joel@helitronix.com">joel@helitronix.com</a></p>
 
 	<footer>Alien Attack © 2008–2026 Joel Rosenzweig</footer>
 </main>
